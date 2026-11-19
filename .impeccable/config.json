@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-11-19T22:48:37.164Z",
+        "reason": "user asked for a construction/maintenance feel for Staff only: the 6px hazard-tape stripe on top of the Maintenance popover is that sign, not a card accent"
+      }
+    ]
+  }
+}

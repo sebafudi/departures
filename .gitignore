@@ -1,0 +1,9 @@
+__pycache__/
+# Personal settings and notes live outside the repo; never commit copies.
+config.toml
+agent/people.md
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/hook.pending.json
+.impeccable/config.local.json

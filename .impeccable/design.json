@@ -1,0 +1,618 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-19T21:05:49.982Z",
+  "title": "Design System: Focus",
+  "extensions": {
+    "colorMeta": {
+      "board-navy": {
+        "role": "neutral",
+        "displayName": "Board Navy",
+        "canonical": "#0c2340",
+        "oklch": "oklch(25.5% 0.062 255.5)",
+        "tonalRamp": [
+          "#071528",
+          "#0c2340",
+          "#0f2a4b",
+          "#112e52",
+          "#143561",
+          "#0f3a6b",
+          "#27456d",
+          "#36577f"
+        ]
+      },
+      "board-navy-deep": {
+        "role": "neutral",
+        "displayName": "Deep Board Navy",
+        "canonical": "#071528",
+        "oklch": "oklch(19.5% 0.043 256.2)",
+        "tonalRamp": [
+          "#050b15",
+          "#182536",
+          "#314157",
+          "#4e5f76",
+          "#6d7f97",
+          "#8fa0b8",
+          "#b9c5d7",
+          "#ebeff5"
+        ]
+      },
+      "panel-navy": {
+        "role": "neutral",
+        "displayName": "Panel Navy",
+        "canonical": "#0f2a4b",
+        "oklch": "oklch(28.4% 0.069 255.0)",
+        "tonalRamp": [
+          "#020b1b",
+          "#0e2440",
+          "#254164",
+          "#425f84",
+          "#617fa6",
+          "#84a1c6",
+          "#b1c6e1",
+          "#e8eff8"
+        ]
+      },
+      "row-navy": {
+        "role": "neutral",
+        "displayName": "Row Navy",
+        "canonical": "#112e52",
+        "oklch": "oklch(30.0% 0.074 255.3)",
+        "tonalRamp": [
+          "#010b1c",
+          "#0d2442",
+          "#234166",
+          "#405f87",
+          "#5f7fa9",
+          "#82a1c9",
+          "#b0c6e4",
+          "#e8eff9"
+        ]
+      },
+      "row-navy-hover": {
+        "role": "neutral",
+        "displayName": "Row Hover Navy",
+        "canonical": "#143561",
+        "oklch": "oklch(33.0% 0.087 256.7)",
+        "tonalRamp": [
+          "#010a1f",
+          "#082347",
+          "#1f406d",
+          "#3c5f8e",
+          "#5b7fb1",
+          "#7ea1d0",
+          "#adc6e9",
+          "#e7effb"
+        ]
+      },
+      "boarding-navy": {
+        "role": "neutral",
+        "displayName": "Boarding Navy",
+        "canonical": "#0f3a6b",
+        "oklch": "oklch(34.9% 0.097 254.7)",
+        "tonalRamp": [
+          "#000a21",
+          "#01234a",
+          "#164071",
+          "#355f93",
+          "#547fb6",
+          "#78a1d6",
+          "#a9c7ed",
+          "#e6f0fc"
+        ]
+      },
+      "rule-navy": {
+        "role": "neutral",
+        "displayName": "Rule Navy",
+        "canonical": "#27456d",
+        "oklch": "oklch(38.7% 0.077 256.1)",
+        "tonalRamp": [
+          "#010b1d",
+          "#0c2443",
+          "#224068",
+          "#405f89",
+          "#5f7fab",
+          "#81a1cb",
+          "#afc6e5",
+          "#e8effa"
+        ]
+      },
+      "rule-navy-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule Navy",
+        "canonical": "#36577f",
+        "oklch": "oklch(45.0% 0.077 254.0)",
+        "tonalRamp": [
+          "#010b1d",
+          "#0a2442",
+          "#214167",
+          "#3e5f88",
+          "#5d80aa",
+          "#80a1ca",
+          "#aec7e4",
+          "#e7eff9"
+        ]
+      },
+      "flap-yellow": {
+        "role": "primary",
+        "displayName": "Flap Yellow",
+        "canonical": "#ffd200",
+        "oklch": "oklch(87.7% 0.180 93.1)",
+        "tonalRamp": [
+          "#190500",
+          "#3d1a00",
+          "#603600",
+          "#805500",
+          "#a27700",
+          "#c29a00",
+          "#dec266",
+          "#f7efd3"
+        ]
+      },
+      "flap-yellow-bright": {
+        "role": "primary",
+        "displayName": "Bright Flap Yellow",
+        "canonical": "#ffe04d",
+        "oklch": "oklch(90.7% 0.162 97.0)",
+        "tonalRamp": [
+          "#160800",
+          "#371f00",
+          "#593a00",
+          "#785a00",
+          "#997b00",
+          "#b99d00",
+          "#d7c572",
+          "#f5efd6"
+        ]
+      },
+      "board-white": {
+        "role": "neutral",
+        "displayName": "Board White",
+        "canonical": "#f2f6fb",
+        "oklch": "oklch(97.2% 0.008 253.9)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5b5e62",
+          "#7a7e82",
+          "#9b9fa3",
+          "#c2c4c7",
+          "#eeeeef"
+        ]
+      },
+      "task-white": {
+        "role": "neutral",
+        "displayName": "Task White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "dim-steel": {
+        "role": "neutral",
+        "displayName": "Dim Steel",
+        "canonical": "#a9bcd4",
+        "oklch": "oklch(78.9% 0.040 254.3)",
+        "tonalRamp": [
+          "#050c14",
+          "#182534",
+          "#314155",
+          "#4e5f74",
+          "#6d7f95",
+          "#8fa0b6",
+          "#b9c5d5",
+          "#ebeff4"
+        ]
+      },
+      "dim-steel-low": {
+        "role": "neutral",
+        "displayName": "Low Dim Steel",
+        "canonical": "#8aa2c0",
+        "oklch": "oklch(70.4% 0.052 254.2)",
+        "tonalRamp": [
+          "#040c17",
+          "#142539",
+          "#2c415b",
+          "#495f7b",
+          "#687f9c",
+          "#8aa1bc",
+          "#b6c6da",
+          "#eaeff6"
+        ]
+      },
+      "arrived-green": {
+        "role": "secondary",
+        "displayName": "Arrived Green",
+        "canonical": "#5fd39a",
+        "oklch": "oklch(78.5% 0.135 159.5)",
+        "tonalRamp": [
+          "#001301",
+          "#00320d",
+          "#005324",
+          "#007341",
+          "#009560",
+          "#4cb683",
+          "#92d6b0",
+          "#dff5e8"
+        ]
+      },
+      "arrived-green-ink": {
+        "role": "secondary",
+        "displayName": "Arrived Green Ink",
+        "canonical": "#062a19",
+        "oklch": "oklch(25.4% 0.052 158.6)",
+        "tonalRamp": [
+          "#020f07",
+          "#0e2a1c",
+          "#264835",
+          "#446753",
+          "#638772",
+          "#86a893",
+          "#b3cbbc",
+          "#e9f1ec"
+        ]
+      },
+      "break-green": {
+        "role": "secondary",
+        "displayName": "Break Green",
+        "canonical": "#5fd39a",
+        "oklch": "oklch(68.3% 0.141 159.7)",
+        "tonalRamp": [
+          "#001301",
+          "#00330c",
+          "#005422",
+          "#007440",
+          "#00965f",
+          "#45b782",
+          "#8fd7b0",
+          "#dff5e8"
+        ]
+      },
+      "quadrant-do": {
+        "role": "tertiary",
+        "displayName": "Quadrant Do Orange",
+        "canonical": "#ff8a3d",
+        "oklch": "oklch(75.0% 0.167 50.5)",
+        "tonalRamp": [
+          "#250000",
+          "#520000",
+          "#7d0700",
+          "#a23400",
+          "#c75700",
+          "#e87e38",
+          "#fdb083",
+          "#ffe8da"
+        ]
+      },
+      "quadrant-plan": {
+        "role": "tertiary",
+        "displayName": "Quadrant Plan Blue",
+        "canonical": "#6fa8ff",
+        "oklch": "oklch(73.0% 0.141 258.6)",
+        "tonalRamp": [
+          "#00072b",
+          "#001e5c",
+          "#003a88",
+          "#255bab",
+          "#457cd0",
+          "#6b9fee",
+          "#a0c6ff",
+          "#e3f0ff"
+        ]
+      },
+      "quadrant-quick": {
+        "role": "tertiary",
+        "displayName": "Quadrant Quick Green",
+        "canonical": "#5fd39a",
+        "oklch": "oklch(78.5% 0.135 159.5)",
+        "tonalRamp": [
+          "#001301",
+          "#00320d",
+          "#005324",
+          "#007341",
+          "#009560",
+          "#4cb683",
+          "#92d6b0",
+          "#dff5e8"
+        ]
+      },
+      "quadrant-later": {
+        "role": "tertiary",
+        "displayName": "Quadrant Later Steel",
+        "canonical": "#a9bcd4",
+        "oklch": "oklch(78.9% 0.040 254.3)",
+        "tonalRamp": [
+          "#050c14",
+          "#182534",
+          "#314155",
+          "#4e5f74",
+          "#6d7f95",
+          "#8fa0b6",
+          "#b9c5d5",
+          "#ebeff4"
+        ]
+      },
+      "clock-dial": {
+        "role": "neutral",
+        "displayName": "Clock Dial",
+        "canonical": "#11294b"
+      },
+      "clock-rim": {
+        "role": "neutral",
+        "displayName": "Clock Rim",
+        "canonical": "#22385a"
+      },
+      "clock-hand": {
+        "role": "neutral",
+        "displayName": "Clock Hand",
+        "canonical": "#f4f8fc"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen titles such as DEPARTURES, uppercase; 48px on shutdown, 56px yellow on the closed board."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Quadrant names, plan and check-in cards, shutdown section heads, dialog titles; uppercase, 24px to 30px."
+      },
+      "title": {
+        "displayName": "Task Title",
+        "purpose": "Task titles in rows; 30px on the boarding row, 46px weight 700 in the focus overlay."
+      },
+      "time": {
+        "displayName": "Departure Time",
+        "purpose": "Flap-tile times in flap yellow."
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "Flap-tile statuses, uppercase, right aligned."
+      },
+      "readout": {
+        "displayName": "Timer Readout",
+        "purpose": "Remaining time under the clock; 88px in the focus overlay."
+      },
+      "message": {
+        "displayName": "Message Line",
+        "purpose": "The board announcements in flap yellow."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, explanations, drafts; detail text capped at 68ch."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, segments, summaries; tabs at 15px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column heads, panel titles and section labels, uppercase dim steel."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-notice",
+        "value": "0 12px 32px rgba(0, 0, 0, .35)",
+        "purpose": "Only on the bottom notice that floats over the board."
+      },
+      {
+        "name": "last-call-underline",
+        "value": "inset 0 -2px 0 #ffd200",
+        "purpose": "Yellow underline inside flap tiles for a Last call status; a marking, not elevation."
+      },
+      {
+        "name": "dialog-backdrop",
+        "value": "rgba(4, 12, 24, .7)",
+        "purpose": "Dims the board behind dialogs."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid #ffd200; outline-offset: 2px",
+        "purpose": "Every focusable element."
+      }
+    ],
+    "motion": [
+      {
+        "name": "flap-flip",
+        "value": "flip .11s steps(2) 4 both; delay calc(var(--n) * 40ms); keyframes 50% { transform: scaleY(.1) }",
+        "purpose": "The flap cascade on time and status cells when their text changes. The only expressive motion."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Switch knob, toast and notice entrance."
+      },
+      {
+        "name": "state-fast",
+        "value": ".15s",
+        "purpose": "Button background and border colour changes."
+      },
+      {
+        "name": "state",
+        "value": ".2s",
+        "purpose": "Switch track, disclosure chevron, toast and notice opacity."
+      },
+      {
+        "name": "row-dim",
+        "value": "opacity .3s",
+        "purpose": "Rows dimming when filtered out."
+      },
+      {
+        "name": "second-hand",
+        "value": "one tick per second, 0.32s overshoot ease",
+        "purpose": "Station clock second hand; hidden under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition: none; animation: none }",
+        "purpose": "Removes every transition and animation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack-side",
+        "value": "1180px",
+        "purpose": "Side column drops under the board as a two-column panel row."
+      },
+      {
+        "name": "phone",
+        "value": "900px",
+        "purpose": "16px gutters, wrapped top bar, no column heads or Platform column, filter above the board, one-column Matrix and focus overlay."
+      }
+    ],
+    "layout": {
+      "container": "1440px",
+      "sideColumn": "340px",
+      "boardColumns": "92px minmax(0, 1fr) 200px 170px",
+      "topBar": "64px",
+      "themes": "dark only"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one flap-yellow action per context, such as Start focus.",
+      "html": "<div class=\"ds-scope\"><button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\"><path d=\"M7 4.5v15l12-7.5z\"/></svg>Start focus · 25 min</button></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 14px;border:1px solid var(--line,#27456d);border-radius:6px;background:transparent;color:var(--text,#f2f6fb);font:500 14px/1.2 var(--sans);cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn:hover{background:var(--navy-750,#143561);border-color:var(--line-2,#36577f)}.ds-btn:focus-visible{outline:2px solid var(--yellow,#ffd200);outline-offset:2px}.ds-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ds-btn-primary{background:var(--yellow);border-color:var(--yellow);color:var(--navy-900);font-weight:600}.ds-btn-primary:hover{background:var(--yellow-2);border-color:var(--yellow-2)}"
+    },
+    {
+      "name": "Default and Go Buttons",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Outline default for most actions; arrived green for Done; ghost for quiet actions.",
+      "html": "<div class=\"ds-scope\" style=\"display:flex;gap:8px;flex-wrap:wrap\"><button class=\"ds-btn ds-btn-go\"><svg viewBox=\"0 0 24 24\"><path d=\"M4.5 12.5l5 5 10-11\"/></svg>Done</button><button class=\"ds-btn\">Not today</button><button class=\"ds-btn ds-btn-ghost\">Sort them now</button></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 14px;border:1px solid var(--line,#27456d);border-radius:6px;background:transparent;color:var(--text,#f2f6fb);font:500 14px/1.2 var(--sans);cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn:hover{background:var(--navy-750,#143561);border-color:var(--line-2,#36577f)}.ds-btn:focus-visible{outline:2px solid var(--yellow,#ffd200);outline-offset:2px}.ds-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ds-btn-go{background:var(--green);border-color:var(--green);color:var(--green-ink);font-weight:600}.ds-btn-go:hover{filter:brightness(1.08);background:var(--green)}.ds-btn-ghost{border-color:transparent;color:var(--dim)}.ds-btn-ghost:hover{color:var(--text);border-color:transparent}"
+    },
+    {
+      "name": "Split-flap Cells",
+      "kind": "custom",
+      "refersTo": "flap-tile",
+      "description": "Time and status cells as individual flap tiles that flip in a staggered cascade when they change.",
+      "html": "<div class=\"ds-scope\" style=\"display:flex;gap:24px;align-items:center;flex-wrap:wrap\"><span class=\"ds-flap \"><i style=\"--n:0\">2</i><i style=\"--n:1\">2</i><i style=\"--n:2\">:</i><i style=\"--n:3\">2</i><i style=\"--n:4\">0</i></span><span class=\"ds-flap st\"><i style=\"--n:0\">O</i><i style=\"--n:1\">N</i><i class=\"sp\"></i><i style=\"--n:3\">T</i><i style=\"--n:4\">I</i><i style=\"--n:5\">M</i><i style=\"--n:6\">E</i></span><span class=\"ds-flap st boarding\"><i style=\"--n:0\">B</i><i style=\"--n:1\">O</i><i style=\"--n:2\">A</i><i style=\"--n:3\">R</i><i style=\"--n:4\">D</i><i style=\"--n:5\">I</i><i style=\"--n:6\">N</i><i style=\"--n:7\">G</i></span></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-flap{display:inline-flex;gap:2px;font:600 24px/1 var(--cond);color:var(--yellow)}.ds-flap i{font-style:normal;min-width:.64em;text-align:center;padding:4px 1px 3px;line-height:1;background:var(--navy-950);border-radius:2px;position:relative;animation:ds-flip .11s steps(2) 4 both;animation-delay:calc(var(--n)*40ms)}.ds-flap i::after{content:\"\";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55)}.ds-flap i.sp{background:none;min-width:.28em}.ds-flap i.sp::after{display:none}.ds-flap.st{font-size:17px;letter-spacing:.07em}.ds-flap.boarding i{background:var(--yellow);color:var(--navy-900)}.ds-flap.boarding i::after{background:rgba(12,35,64,.35)}@keyframes ds-flip{50%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){.ds-flap i{animation:none}}"
+    },
+    {
+      "name": "Board Row",
+      "kind": "card",
+      "refersTo": "board-row",
+      "description": "One departure: time, task title, platform with quadrant square, status; rows stack with 2px gaps.",
+      "html": "<div class=\"ds-scope\"><div class=\"ds-rows\"><div class=\"ds-row\"><span><span class=\"ds-flap \"><i style=\"--n:0\">2</i><i style=\"--n:1\">2</i><i style=\"--n:2\">:</i><i style=\"--n:3\">2</i><i style=\"--n:4\">0</i></span></span><div class=\"ds-t\">Merge billing#412</div><div class=\"ds-plat\">GitHub<br><span class=\"ds-q\"><i class=\"ds-sq\"></i>Quick · 5 min</span></div><span class=\"ds-st\"><span class=\"ds-flap st\"><i style=\"--n:0\">O</i><i style=\"--n:1\">N</i><i class=\"sp\"></i><i style=\"--n:3\">T</i><i style=\"--n:4\">I</i><i style=\"--n:5\">M</i><i style=\"--n:6\">E</i></span></span></div><div class=\"ds-row\"><span><span class=\"ds-flap \"><i style=\"--n:0\">2</i><i style=\"--n:1\">2</i><i style=\"--n:2\">:</i><i style=\"--n:3\">2</i><i style=\"--n:4\">5</i></span></span><div class=\"ds-t\">Review web-app#88</div><div class=\"ds-plat\">GitHub<br><span class=\"ds-q\"><i class=\"ds-sq\" style=\"background:#6fa8ff\"></i>Plan · 30 min</span></div><span class=\"ds-st\"><span class=\"ds-flap st\"><i style=\"--n:0\">W</i><i style=\"--n:1\">A</i><i style=\"--n:2\">I</i><i style=\"--n:3\">T</i></span></span></div></div></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-flap{display:inline-flex;gap:2px;font:600 24px/1 var(--cond);color:var(--yellow)}.ds-flap i{font-style:normal;min-width:.64em;text-align:center;padding:4px 1px 3px;line-height:1;background:var(--navy-950);border-radius:2px;position:relative;animation:ds-flip .11s steps(2) 4 both;animation-delay:calc(var(--n)*40ms)}.ds-flap i::after{content:\"\";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55)}.ds-flap i.sp{background:none;min-width:.28em}.ds-flap i.sp::after{display:none}.ds-flap.st{font-size:17px;letter-spacing:.07em}.ds-flap.boarding i{background:var(--yellow);color:var(--navy-900)}.ds-flap.boarding i::after{background:rgba(12,35,64,.35)}@keyframes ds-flip{50%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){.ds-flap i{animation:none}}.ds-rows{display:flex;flex-direction:column;gap:2px}.ds-row{display:grid;grid-template-columns:92px minmax(0,1fr) 150px 120px;gap:16px;align-items:center;padding:9px 16px;min-height:58px;background:var(--navy-800);cursor:pointer}.ds-row:hover{background:var(--navy-750)}.ds-t{font:600 21px/1.2 var(--cond);color:#fff}.ds-plat{color:var(--text);font-size:15px;line-height:1.3}.ds-q{color:var(--dim);display:inline-flex;align-items:center;gap:6px}.ds-sq{width:9px;height:9px;border-radius:2px;background:#5fd39a;display:inline-block}.ds-st{text-align:right}"
+    },
+    {
+      "name": "Message Line",
+      "kind": "custom",
+      "refersTo": "message-line",
+      "description": "The board announcing something: one yellow condensed line, details on demand.",
+      "html": "<div class=\"ds-scope\"><div class=\"ds-ann\"><span class=\"ds-h\">Two things are close to done. Ship them first.<span class=\"ds-more\"> · more</span></span></div><div class=\"ds-ann\"><span class=\"ds-h\">Since you last looked: 1 closed for you, 12 new.<span class=\"ds-more\"> · more</span></span></div></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-ann{display:flex;align-items:center;padding:8px 16px;min-height:42px;background:var(--navy-950)}.ds-ann+.ds-ann{border-top:1px solid var(--navy-900)}.ds-h{font:600 17px/1.3 var(--cond);letter-spacing:.03em;color:var(--yellow)}.ds-more{color:var(--dim);font-weight:500}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Equal segments for timer length, time available and energy; the pressed one fills yellow.",
+      "html": "<div class=\"ds-scope\"><div class=\"ds-seg\" role=\"group\"><button>10 min</button><button>15 min</button><button aria-pressed=\"true\">25 min</button><button>45 min</button></div></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;max-width:320px}.ds-seg button{flex:1;background:none;border:0;border-left:1px solid var(--line);padding:8px 0;min-height:38px;color:var(--text);font:500 14px var(--sans);cursor:pointer}.ds-seg button:first-child{border-left:0}.ds-seg button:hover{background:var(--navy-750)}.ds-seg button[aria-pressed=\"true\"]{background:var(--yellow);color:var(--navy-900);font-weight:600}.ds-seg button:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Board-navy field with a yellow border and caret on focus.",
+      "html": "<div class=\"ds-scope\"><input class=\"ds-field\" placeholder=\"Brain dump: type a thing, press Enter.\"></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-field{width:100%;max-width:520px;padding:12px 16px;border-radius:8px;border:1px solid var(--line);background:var(--navy-900);color:var(--text);caret-color:var(--yellow);font:400 16px var(--sans)}.ds-field::placeholder{color:var(--dim-2)}.ds-field:focus{outline:none;border-color:var(--yellow)}"
+    },
+    {
+      "name": "Top Bar Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Wordmark, tabs with a yellow underline on the current one, and the live clock.",
+      "html": "<div class=\"ds-scope\" style=\"padding:0\"><nav class=\"ds-top\"><span class=\"ds-brand\">Departures</span><div class=\"ds-tabs\"><button aria-current=\"page\">Today</button><button>Matrix<span class=\"ds-n\">11</span></button><button>Done</button></div><span class=\"ds-sp\"></span><b class=\"ds-now\">22:00</b></nav></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-top{display:flex;align-items:center;gap:28px;height:64px;padding:0 24px;border-bottom:1px solid var(--line)}.ds-brand{font:700 26px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--yellow)}.ds-tabs{display:flex;align-self:stretch}.ds-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:3px 18px 0;color:var(--dim);font:500 15px var(--sans);cursor:pointer}.ds-tabs button:hover{color:var(--text)}.ds-tabs button[aria-current=\"page\"]{color:var(--text);border-bottom-color:var(--yellow)}.ds-tabs button:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}.ds-n{font:600 13px var(--cond);color:var(--dim-2);margin-left:4px}.ds-sp{flex:1}.ds-now{font:600 26px/1 var(--cond);color:var(--yellow);letter-spacing:.04em}"
+    },
+    {
+      "name": "Station Clock Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The focus timer: station clock with a navy dial and a yellow remaining-time band, readout below, in a panel.",
+      "html": "<div class=\"ds-scope\"><section class=\"ds-panel\"><h2 class=\"ds-caps\">Focus session</h2><svg viewBox=\"0 0 300 300\" class=\"ds-clock\"><circle cx=\"150\" cy=\"150\" r=\"147\" fill=\"#fff\"/><circle cx=\"150\" cy=\"150\" r=\"147\" fill=\"none\" stroke=\"#0a0f16\" stroke-width=\"5\"/><path fill=\"#e30613\" opacity=\".9\" d=\"M150 150L150 32A118 118 0 0 1 252.2 209Z\"/><g fill=\"#0a0f16\"><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(0 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(6 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(12 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(18 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(24 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(30 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(36 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(42 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(48 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(54 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(60 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(66 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(72 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(78 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(84 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(90 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(96 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(102 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(108 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(114 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(120 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(126 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(132 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(138 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(144 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(150 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(156 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(162 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(168 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(174 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(180 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(186 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(192 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(198 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(204 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(210 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(216 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(222 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(228 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(234 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(240 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(246 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(252 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(258 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(264 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(270 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(276 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(282 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(288 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(294 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(300 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(306 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(312 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(318 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(324 150 150)\"/><rect x=\"144.5\" y=\"14\" width=\"11\" height=\"34\" transform=\"rotate(330 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(336 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(342 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(348 150 150)\"/><rect x=\"148.5\" y=\"14\" width=\"3\" height=\"11\" transform=\"rotate(354 150 150)\"/></g><rect x=\"143\" y=\"70\" width=\"14\" height=\"100\" fill=\"#0a0f16\" transform=\"rotate(300 150 150)\"/><rect x=\"145\" y=\"26\" width=\"10\" height=\"144\" fill=\"#0a0f16\"/><g transform=\"rotate(150 150 150)\"><rect x=\"148.4\" y=\"40\" width=\"3.2\" height=\"144\" fill=\"#e30613\"/><circle cx=\"150\" cy=\"56\" r=\"11\" fill=\"#e30613\"/></g><circle cx=\"150\" cy=\"150\" r=\"4\" fill=\"#e30613\"/></svg><div class=\"ds-readout\">19:42<small>left</small></div></section></div>",
+      "css": ".ds-scope{--navy-950:#071528;--navy-900:#0c2340;--navy-850:#0f2a4b;--navy-800:#112e52;--navy-750:#143561;--navy-700:#0f3a6b;--line:#27456d;--line-2:#36577f;--yellow:#ffd200;--yellow-2:#ffe04d;--text:#f2f6fb;--dim:#a9bcd4;--dim-2:#8aa2c0;--red:#e30613;--green:#5fd39a;--green-ink:#062a19;--cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;--sans:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--navy-900);color:var(--text);font:400 16px/1.5 var(--sans);font-variant-numeric:tabular-nums;padding:16px}.ds-panel{border:1px solid var(--line);border-radius:8px;background:var(--navy-850);padding:20px;max-width:300px;display:grid;justify-items:center;gap:10px}.ds-caps{justify-self:start;margin:0;font:600 13px var(--cond);text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}.ds-clock{width:100%;max-width:172px}.ds-readout{font:600 44px/1 var(--cond);letter-spacing:.04em;color:#fff}.ds-readout small{font-size:20px;color:var(--dim);margin-left:6px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Departures Hall",
+    "overview": "The board is a station departures board for one person's day. Every task leaves at a time computed from now and the estimates before it, so time is visible without asking. The boarding row sits open at the top with its first step and one yellow action; everything after it waits in rows below, each showing when it would leave if he keeps going. The station clock, a white Swiss-style face with a red second hand, is the focus timer and the one object allowed to be white and red.\n\nThe world is dark by design: a single board navy ground, lighter navy rows separated by thin navy gaps like flap modules, and flap yellow for everything the board announces (times, statuses, message lines, the primary action). Type is condensed uppercase on the board and plain humanist Barlow for prose and controls, so information the board shows reads differently from the words he types or reads at length. Density is that of a real board: one line per departure, full detail only for the row that is boarding or opened.\n\nMotion is the flap cascade and nothing else. Status and time cells flip, character by character, when a row changes; panels and rows do not slide, fade in or bounce. With reduced motion every transition and animation is removed and the second hand holds still on the minute.",
+    "keyCharacteristics": [
+      "Board navy ground, rows on a lighter navy separated by 2px gaps.",
+      "Flap yellow carries the board's voice: times, statuses, message lines, the one primary action.",
+      "Signal red lives only on the station clock (second hand, centre cap) and the running timer sector.",
+      "Arrived green means done: the Done action, done counts, arrived statuses, notes.",
+      "Barlow Condensed caps for the board, Barlow for prose and controls; tabular numerals everywhere.",
+      "Split-flap tiles for time and status cells, flipping in a staggered cascade when they change.",
+      "Dark only; there is no light theme."
+    ],
+    "rules": [
+      {
+        "name": "The No Red Rule",
+        "body": "Nothing on the board is signal red: no red buttons, badges, warnings or overdue states.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Voice Rule",
+        "body": "Flap yellow is what the board says. On any screen the yellow fills are the boarding tiles, the one primary action and selected segments; everything else yellow is text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Arrived Rule",
+        "body": "Green means done or arrived. It never marks progress, urgency or a quadrant other than Quick.",
+        "section": "colors"
+      },
+      {
+        "name": "The Board Speaks Condensed Rule",
+        "body": "Anything the board displays (times, statuses, titles, headings, column heads) is Barlow Condensed. Anything he reads as a sentence or presses as a control is Barlow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numerals are tabular on every surface so times and counts never jitter as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Step Rule",
+        "body": "Lift a surface by moving it one navy step, never by adding a shadow. The floating notice is the only exception.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do compute and show a departure time for every waiting row; time on the board is the product.",
+      "Do keep signal red on the station clock and the running sector only.",
+      "Do use one flap-yellow primary action per context and let the other actions be outline or ghost buttons.",
+      "Do set times, statuses and titles in Barlow Condensed and sentences and controls in Barlow, with tabular numerals.",
+      "Do separate board rows with 2px gaps on the ground colour instead of borders.",
+      "Do lift surfaces by one navy step rather than with shadows.",
+      "Do flip flap tiles in a staggered cascade when their text changes, and remove all motion under reduced motion.",
+      "Do collapse to one column at 900px with the filter as compact segments above the board."
+    ],
+    "donts": [
+      "Don't use red for warnings, overdue items, badges or destructive buttons.",
+      "Don't add a light theme; the board is dark only.",
+      "Don't animate anything other than the flap cascade, the clock hands and small state transitions (button colour, switch knob, toast and notice entrance).",
+      "Don't add shadows to rows, panels or buttons.",
+      "Don't introduce colours outside the navy, yellow, white, green and quadrant palette.",
+      "Don't set prose or controls in condensed caps.",
+      "Don't show overdue walls, streaks or loss counters."
+    ]
+  }
+}

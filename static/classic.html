@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departures (classic)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23040b16'/><circle cx='16' cy='16' r='13' fill='%23163763'/><path d='M16 16V6.5M16 16l5.5 3.2' stroke='%23f4f8fc' stroke-width='2.6' stroke-linecap='round'/><circle cx='16' cy='16' r='2.4' fill='%23ffd200'/></svg>">
+<style>
+:root {
+  --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
+  --accent: #3b6fd8; --accent-ink: #ffffff; --soft: #eef2fb;
+  --do: #c2410c; --plan: #3b6fd8; --quick: #8a6d00; --later: #7a7a74; --win: #2f7d4f;
+  --radius: 14px; --ai: #7c4dcc; --ai-soft: #f1ebfb; --me-soft: #e8f3ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --card: #1f1f1d; --ink: #ecebe6; --muted: #9b9a93; --line: #2f2f2c;
+    --accent: #7aa2ff; --accent-ink: #10131a; --soft: #222a3a;
+    --do: #f08a5d; --plan: #7aa2ff; --quick: #e0c35a; --later: #8f8e88; --win: #6cc58f;
+    --ai: #b79cff; --ai-soft: #2a2340; --me-soft: #1f3327;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px 120px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 14px; }
+.head-right { display: flex; align-items: center; gap: 10px; }
+.wins-pill { color: var(--win); font-weight: 600; font-size: 14px; }
+nav { display: flex; gap: 6px; margin: 16px 0 20px; }
+nav button { flex: 1; padding: 10px; border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); border-radius: 10px; font: inherit; font-size: 15px; cursor: pointer; }
+nav button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.wins-pill { cursor: pointer; }
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline .divider { margin: 22px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.timeline .divider:first-child { margin-top: 0; }
+.timeline .divider small { text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.timeline li.win { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 2px 0; }
+.timeline .when { color: var(--muted); font-size: 13px; padding-top: 5px; text-align: right; white-space: nowrap; }
+.timeline .about { margin-left: 0; }
+.more { padding: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  margin: 28px 0 10px; font-weight: 600; }
+.note { background: var(--soft); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px; }
+.note .head { font-weight: 600; }
+.note .body { color: var(--muted); font-size: 14px; margin-top: 4px; white-space: pre-line; }
+.hero { background: var(--card); border: 2px solid var(--accent); border-radius: var(--radius);
+  padding: 20px; }
+.hero .label { font-size: 13px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.hero .title { font-size: 20px; font-weight: 650; margin: 6px 0 2px; line-height: 1.3; }
+.hero .first { font-size: 17px; margin: 14px 0 0; padding: 12px 14px; background: var(--soft);
+  border-radius: 10px; }
+.hero .first b { color: var(--accent); }
+.why { color: var(--muted); font-size: 14px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px;
+  padding: 9px 14px; font: inherit; font-size: 15px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.win { background: var(--win); border-color: var(--win); color: #fff; font-weight: 600; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn:hover { filter: brightness(0.97); }
+.steps { list-style: none; padding: 0; margin: 14px 0 0; }
+.steps li { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; }
+.steps input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--win); flex: none; }
+.steps li.done span { color: var(--muted); text-decoration: line-through; }
+.progress { height: 6px; background: var(--line); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+.progress div { height: 100%; background: var(--win); transition: width .3s; }
+.list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.item { border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item > .line { display: flex; gap: 10px; align-items: center; padding: 11px 14px; cursor: pointer; }
+.item > .line input { width: 20px; height: 20px; accent-color: var(--win); flex: none; }
+.item .t { flex: 1; min-width: 0; }
+.item .t .title { overflow-wrap: anywhere; }
+.item .detail { padding: 0 14px 14px 44px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.tag.stage { color: var(--accent); border-color: var(--accent); }
+.tag.age { color: var(--do); border-color: var(--do); }
+.tag.due { color: var(--do); border-color: var(--do); font-weight: 600; }
+.est { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.quad h3 { font-size: 14px; margin: 0 0 6px; display: flex; gap: 8px; align-items: baseline; }
+.quad h3 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.quad.do h3 { color: var(--do); } .quad.plan h3 { color: var(--plan); }
+.quad.quick h3 { color: var(--quick); } .quad.later h3 { color: var(--later); }
+@media (max-width: 640px) { .matrix { grid-template-columns: 1fr; } }
+.capture { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 16px; }
+.capture form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+.capture input { flex: 1; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; min-width: 0; }
+.empty { color: var(--muted); padding: 14px; font-size: 14px; }
+.wins li { color: var(--muted); }
+.wins li b { color: var(--win); font-weight: 600; }
+.wins details summary { color: var(--muted); font-size: inherit; padding: 3px 0; list-style: none; }
+.wins details summary::-webkit-details-marker { display: none; }
+.wins details summary::after { content: ' ▸'; font-size: 12px; }
+.wins details[open] summary::after { content: ' ▾'; }
+.wins .about { margin: 4px 0 10px 18px; padding: 8px 12px; border-left: 2px solid var(--line); color: var(--ink); font-size: 14px; }
+.wins .about > * + * { margin-top: 6px; }
+.wins .about ul { margin: 0; padding-left: 18px; }
+.wins .about li { color: var(--ink); }
+.wins .about li.done { color: var(--muted); text-decoration: line-through; }
+.wins .about .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: var(--win); color: #fff;
+  padding: 10px 18px; border-radius: 99px; font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
+.toast.show { opacity: 1; }
+.triage { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.by { font-size: 11px; font-weight: 600; letter-spacing: .04em; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.by.ai { color: var(--ai); background: var(--ai-soft); }
+.by.me { color: var(--win); background: var(--me-soft); }
+.msg { margin-top: 14px; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
+.msg-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+.msg-body { white-space: pre-wrap; margin-top: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.origin { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.origin b { color: var(--ink); font-weight: 600; }
+.origin blockquote { margin: 6px 0 0; padding: 4px 0 4px 10px; border-left: 3px solid var(--line); color: var(--ink);
+  font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
+.origin blockquote cite { display: block; font-style: normal; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.notes { margin-top: 12px; }
+.notes .n { font-size: 14px; padding: 4px 0 4px 10px; border-left: 3px solid var(--win); margin-top: 4px; }
+.notes .n small { color: var(--muted); margin-left: 6px; }
+.noteform { display: flex; gap: 6px; margin-top: 8px; }
+.noteform input, .whybar input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.whybar { position: fixed; left: 0; right: 0; bottom: 70px; padding: 0 16px; z-index: 8; display: none; }
+.whybar.show { display: block; }
+.whybar form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: center; background: var(--card);
+  border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.12); flex-wrap: wrap; }
+.whybar .lbl { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.prov { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.changes { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
+.changes .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.changes h3 { margin: 0; font-size: 17px; }
+.changes .grp { margin-top: 12px; }
+.changes .grp b { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.changes ul { margin: 4px 0 0; padding-left: 18px; }
+.changes li { font-size: 14px; }
+.changes .yay { color: var(--win); font-weight: 600; margin-top: 6px; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink);
+  padding: 18px; width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog h3 { margin: 0 0 12px; font-size: 17px; }
+dialog label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
+dialog input, dialog select, dialog textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; margin-top: 4px; }
+dialog textarea { min-height: 280px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+dialog .t3steps { margin-top: 4px; display: grid; gap: 4px; }
+dialog .t3steps label { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--ink); font-size: 14px; cursor: pointer; }
+dialog .t3steps input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
+dialog .t3steps .yours { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
+.steps .t3s { margin-left: auto; flex: none; opacity: .55; }
+.steps li:hover .t3s { opacity: 1; }
+dialog .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+dialog .result { margin-top: 12px; font-size: 14px; }
+dialog .result.err { color: var(--do); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Departures</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="head-right"><span class="wins-pill" id="winsPill" data-mode="done" title="See everything you finished"></span>
+      <button class="btn small" id="scanBtn" title="Run the morning scan now: GitHub, Jira, Slack, Teams, daily notes">Refresh board</button></div>
+  </header>
+  <nav>
+    <button data-mode="start">Start</button>
+    <button data-mode="break">Break · 15 min</button>
+    <button data-mode="all">Everything</button>
+    <button data-mode="done">Done</button>
+  </nav>
+  <div id="view"></div>
+</main>
+<div class="capture">
+  <form id="capture">
+    <input id="captureInput" placeholder="Brain dump: type a thing, press Enter. Sorted tomorrow morning." autocomplete="off">
+    <button class="btn" type="submit">Add</button>
+  </form>
+</div>
+<div class="whybar" id="whybar"><form id="whyform">
+  <span class="lbl" id="whyLabel"></span>
+  <input id="whyInput" placeholder="Why? Optional. Enter to save." autocomplete="off">
+  <button class="btn small" type="submit">Save</button>
+  <button class="btn small" type="button" id="whyClose" title="Skip">✕</button>
+</form></div>
+<div class="toast" id="toast"></div>
+<dialog id="t3dlg"><form method="dialog" id="t3form">
+  <h3>Start a T3 thread</h3>
+  <label>Title<input id="t3title" autocomplete="off"></label>
+  <div class="pair">
+    <label>Model<select id="t3model"></select></label>
+    <label>Effort<input id="t3effort" disabled title="The t3 CLI starts threads at the model's default effort. Change it in T3 after the start."></label>
+  </div>
+  <label>Project folder<input id="t3project" autocomplete="off"></label>
+  <div id="t3stepsBox"><label>Steps for this thread</label><div class="t3steps" id="t3steps"></div></div>
+  <label>Prompt<textarea id="t3prompt" spellcheck="false"></textarea></label>
+  <div class="result" id="t3result"></div>
+  <div class="row-actions">
+    <button class="btn primary" type="button" id="t3start">Start thread</button>
+    <button class="btn" type="button" id="t3copy">Copy prompt</button>
+    <button class="btn" value="cancel">Close</button>
+  </div>
+</form></dialog>
+<script>
+const state = { items: [], meta: {}, t3Models: [], changes: { events: [] }, mode: 'start', open: new Set(), breakPick: null };
+try { state.mode = localStorage.getItem('fb-mode') || 'start'; } catch (e) {}
+
+const $ = s => document.querySelector(s);
+// Link settings come from the config file through /api/board: the GitHub org for a bare repo#123,
+// the Jira browse URL and the Jira project keys (none set: any KEY-123 is taken for a Jira key).
+let GH_ORG = '', JIRA = '', JIRA_KEY = null;
+function setLinks(l) {
+  GH_ORG = (l && l.gh_org) || ''; JIRA = (l && l.jira) || '';
+  const keys = ((l && l.jira_projects) || []).filter(k => /^[A-Z][A-Z0-9]+$/.test(k));
+  JIRA_KEY = JIRA ? new RegExp(`(^|[\\s(,])((?:${keys.length ? keys.join('|') : '[A-Z][A-Z0-9]+'})-\\d+)\\b`, 'g') : null;
+}
+// Escape, then turn repo#123 into PR links and PROJ-123 into Jira links.
+function rich(text) {
+  return esc(text)
+    .replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}${u.length > 56 ? '…' : ''}</a>`)
+    .replace(/(^|[\s(])(?:([\w.-]+)\/)?([a-z][\w.-]*)#(\d+)\b/g, (m, pre, org, repo, n) => !(org || GH_ORG) ? m :
+      `${pre}<a href="https://github.com/${org || GH_ORG}/${repo}/pull/${n}" target="_blank" rel="noopener">${org ? org + '/' : ''}${repo}#${n}</a>`)
+    .replace(JIRA_KEY || /$^/g, (m, pre, k) =>
+      `${pre}<a href="${JIRA}${k}" target="_blank" rel="noopener">${k}</a>`);
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const daysSince = iso => iso ? Math.floor((Date.now() - new Date(iso)) / 864e5) : 0;
+const fmtMin = m => m == null ? '' : m < 60 ? `${m} min` : `${(m / 60).toFixed(m % 60 ? 1 : 0)} h`;
+
+async function load() {
+  const r = await fetch('/api/board');
+  const b = await r.json();
+  setLinks(b.links); state.items = b.items; state.meta = b.meta; state.changes = b.changes; state.t3Models = b.t3_models || [];
+  render();
+}
+async function patch(key, body) {
+  const r = await fetch('/api/items/' + encodeURIComponent(key), {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  const it = await r.json();
+  const i = state.items.findIndex(x => x.key === key);
+  if (i >= 0) state.items[i] = it;
+  render();
+  return it;
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800);
+}
+const cheers = ['Done. Nice.', 'One less thing.', 'Shipped it.', 'That counts.', 'Momentum.'];
+async function finish(key) {
+  await patch(key, { status: 'done' });
+  toast(cheers[Math.floor(Math.random() * cheers.length)]);
+}
+
+const open = () => state.items.filter(i => i.status === 'open');
+function quad(i) {
+  if (i.urgent && i.important) return 'do';
+  if (i.important) return 'plan';
+  if (i.urgent) return 'quick';
+  return 'later';
+}
+function score(i) {
+  const order = state.meta.note?.start_order || [];
+  let s = 0;
+  if (i.pinned) s += 5000;
+  const oi = order.indexOf(i.key);
+  if (oi >= 0) s += 1000 - oi * 50;
+  s += { do: 100, plan: 50, quick: 40, later: 0 }[quad(i)];
+  if (i.due) { const d = dayDiff(i.due); s += d <= 0 ? 80 : d <= 2 ? 40 : 0; }
+  if (i.kind === 'finish') s += 15;
+  if (i.estimate_min != null && i.estimate_min <= 15) s += 10;
+  return s;
+}
+const ranked = () => open().filter(i => !i.needs_triage).sort((a, b) => score(b) - score(a));
+
+function dayDiff(iso) {
+  // Calendar days from today to iso (negative = past).
+  const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
+  const a = new Date(); a.setHours(0, 0, 0, 0);
+  const b = new Date(d); b.setHours(0, 0, 0, 0);
+  return Math.round((b - a) / 864e5);
+}
+function ago(iso) {
+  if (!iso) return '';
+  const n = -dayDiff(iso);
+  if (n <= 0) { const h = Math.floor((Date.now() - new Date(iso)) / 36e5); return h >= 1 ? `${h} h ago` : 'just now'; }
+  if (n === 1) return 'yesterday';
+  if (n < 14) return `${n} days ago`;
+  if (n < 60) return `${Math.round(n / 7)} weeks ago`;
+  return `${Math.round(n / 30)} months ago`;
+}
+function dueText(iso) {
+  const n = dayDiff(iso);
+  if (n < -1) return `${-n} days late`;
+  if (n === -1) return 'was due yesterday';
+  if (n === 0) return 'due today';
+  if (n === 1) return 'due tomorrow';
+  if (n < 14) return `due in ${n} days`;
+  return `due in ${Math.round(n / 7)} weeks`;
+}
+const QNAME = { do: 'Do now', plan: 'Plan', quick: 'Quick', later: 'Later' };
+function byBadge(i) {
+  if (i.key.startsWith('manual:') && i.needs_triage) return `<span class="by me" title="You added this">YOU</span>`;
+  return i.user_placed ? `<span class="by me" title="You placed this in ${QNAME[quad(i)]}">YOU</span>`
+    : `<span class="by ai" title="AI placed this in ${QNAME[quad(i)]}">AI</span>`;
+}
+function provenance(i) {
+  const parts = [];
+  parts.push(i.user_placed ? `You put this in <b>${QNAME[quad(i)]}</b>.` : `AI put this in <b>${QNAME[quad(i)]}</b>.`);
+  if (i.key.startsWith('manual:')) parts.push('You added it.');
+  if (i.steps.length || i.first_step) parts.push('Steps written by AI.');
+  if (i.last_seen) parts.push(`Last checked by AI ${ago(i.last_seen)}.`);
+  return `<div class="prov">${parts.join(' ')}</div>`;
+}
+function originHtml(i) {
+  const o = i.origin;
+  if (!o || !o.via) return '';
+  const fmtAt = at => at ? new Date(at.length <= 10 ? at + 'T00:00:00' : at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+  const who = o.who === 'you' ? 'yours' : o.who ? `by <b>${esc(o.who)}</b>` : '';
+  const head = [`From <b>${esc(o.via)}</b>`, o.where ? rich(o.where) : '', o.quote ? '' : who, o.quote ? '' : fmtAt(o.at)].filter(Boolean).join(' · ');
+  return `<div class="origin">${head}${o.url ? ` · <a href="${esc(o.url)}" target="_blank" rel="noopener">open source ↗</a>` : ''}
+    ${o.quote ? `<blockquote>“${esc(o.quote)}”<cite>${o.who && o.who !== 'you' ? '- ' + esc(o.who) : ''}${o.at ? (o.who ? ', ' : '') + fmtAt(o.at) : ''}</cite></blockquote>` : ''}</div>`;
+}
+function tags(i) {
+  const t = [byBadge(i)];
+  if (i.origin?.who && i.origin.who !== 'you') t.push(`<span class="tag" title="From ${esc(i.origin.via || '')}">from ${esc(i.origin.who)}</span>`);
+  if (i.project) t.push(`<span class="tag">${rich(i.project)}</span>`);
+  else if (i.source && !i.key.startsWith('manual:')) t.push(`<span class="tag">${esc(i.source)}</span>`);
+  if (i.stage) t.push(`<span class="tag stage">${esc(i.stage)}</span>`);
+  if (i.due) {
+    const n = dayDiff(i.due);
+    t.push(`<span class="tag ${n <= 2 ? 'due' : ''}" title="${esc(i.due)}">${dueText(i.due)}</span>`);
+  }
+  const since = i.since || i.first_seen;
+  if (since) {
+    const old = -dayDiff(since) >= 5;
+    t.push(`<span class="tag ${old ? 'age' : ''}" title="${esc(since)}">${ago(since)}</span>`);
+  }
+  return t.join('');
+}
+function stepsHtml(i) {
+  if (!i.steps.length) return '';
+  const done = i.steps.filter(s => s.done).length;
+  return `<ul class="steps">${i.steps.map((s, n) => `
+    <li class="${s.done ? 'done' : ''}"><input type="checkbox" data-step="${esc(i.key)}" data-n="${n}" ${s.done ? 'checked' : ''}>
+    <span>${rich(s.text)}</span>${!s.done && i.t3 ? `<button class="btn small t3s" data-t3="${esc(i.key)}" data-n="${n}" title="Start a T3 thread for this step">T3</button>` : ''}</li>`).join('')}</ul>
+    <div class="progress"><div style="width:${Math.round(done / i.steps.length * 100)}%"></div></div>`;
+}
+function linksHtml(i) {
+  const links = [...(i.url ? [{ label: 'Open', url: i.url }] : []), ...i.links];
+  return links.map((l, n) => `<a class="btn ${n === 0 ? 'primary' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || 'Link')} ↗</a>`).join('');
+}
+const ACTION = { snoozed: 'tomorrow', monday: 'next week', dropped: 'dropped', done: 'done', pinned: 'first',
+  moved: 'moved', discarded: 'discarded', t3: 'agent', '': '' };
+function notesHtml(i) {
+  const ns = i.notes || [];
+  return `<div class="notes">
+    ${ns.slice(-3).map(n => `<div class="n">${rich(n.text)}<small>${n.action ? esc(ACTION[n.action] || n.action) + ' · ' : ''}${ago(n.at)}</small></div>`).join('')}
+    ${ns.length > 3 ? `<div class="sub">${ns.length - 3} older notes</div>` : ''}
+    <form class="noteform" data-noteform="${esc(i.key)}"><input placeholder="Add a note" autocomplete="off"><button class="btn small">Save</button></form>
+  </div>`;
+}
+const why = { key: null, action: '', timer: null };
+function askWhy(key, action, label) {
+  why.key = key; why.action = action;
+  $('#whyLabel').textContent = label;
+  $('#whyInput').value = '';
+  $('#whybar').classList.add('show');
+  clearTimeout(why.timer);
+  why.timer = setTimeout(() => { if (document.activeElement !== $('#whyInput') && !$('#whyInput').value) closeWhy(); }, 9000);
+}
+function closeWhy() { $('#whybar').classList.remove('show'); why.key = null; }
+async function saveNote(key, text, action) {
+  if (!text.trim()) return;
+  await patch(key, { note: { text, action } });
+  toast('Note saved.');
+}
+function allMessages(i) {
+  const ms = (i.messages || []).filter(m => m && m.text);
+  return ms.length ? ms : (i.message ? [{ via: '', to: '', text: i.message }] : []);
+}
+function messageHtml(i) {
+  return allMessages(i).map((m, n) => `<div class="msg" style="${m.sent ? 'opacity:.6' : ''}"><div class="msg-head">
+    <span>${m.via || m.to ? `<b>${esc(m.via)}</b>${m.via && m.to ? ' · ' : ''}${esc(m.to)}` : 'Message to send'}${m.sent ? ' · <b style="color:var(--win)">sent ✓</b>' : ''}</span>
+    <button class="btn small" data-copy="${esc(i.key)}" data-n="${n}">Copy</button></div>
+    <div class="msg-body">${rich(m.text)}</div></div>`).join('');
+}
+function firstStep(i) {
+  if (i.kind === 'ask' && i.first_step) return i.first_step; // steps are the other person's to-dos
+  const next = i.steps.find(s => !s.done);
+  return next ? next.text : i.first_step;
+}
+
+const agentBtns = (i, cls = '') => `<button class="btn ${cls}" data-share="${esc(i.key)}" title="Copy the item as text to send to someone">Copy</button><button class="btn ${cls}" data-ref="${esc(i.key)}" title="Copy a one-line reference to paste into an agent">Copy ref</button>${
+  i.t3 ? `<button class="btn ${cls}" data-t3="${esc(i.key)}">Start T3 thread</button>` : ''}`;
+function hero(i, label, extra = '') {
+  if (!i) return `<div class="hero"><div class="title">Nothing open. Take the win.</div></div>`;
+  const fs = firstStep(i);
+  return `<div class="hero">
+    <div class="label">${label}</div>
+    <div class="title">${rich(i.title)}</div>
+    <div class="tags">${tags(i)} ${i.estimate_min != null ? `<span class="est">about ${fmtMin(i.estimate_min)}</span>` : ''}</div>
+    ${i.why ? `<div class="why" style="margin-top:8px">${rich(i.why)}</div>` : ''}
+    ${originHtml(i)}
+    ${fs ? `<div class="first"><b>First 2 minutes:</b> ${rich(fs)}</div>` : ''}
+    ${messageHtml(i)}
+    ${stepsHtml(i)}
+    ${notesHtml(i)}
+    ${provenance(i)}
+    <div class="row-actions">
+      ${linksHtml(i)}
+      <button class="btn win" data-done="${esc(i.key)}">Done</button>
+      ${extra}
+      <button class="btn" data-snooze="${esc(i.key)}">Tomorrow</button>
+      ${agentBtns(i)}
+    </div>
+  </div>`;
+}
+
+function itemRow(i) {
+  const isOpen = state.open.has(i.key);
+  return `<div class="item">
+    <div class="line" data-toggle="${esc(i.key)}">
+      <input type="checkbox" data-done="${esc(i.key)}" ${i.status === 'done' ? 'checked' : ''} title="Mark done">
+      <div class="t"><div class="title">${rich(i.title)}</div><div class="tags">${tags(i)}</div></div>
+      <span class="est">${fmtMin(i.estimate_min)}</span>
+    </div>
+    ${isOpen ? `<div class="detail">
+      ${i.why ? `<div class="why">${rich(i.why)}</div>` : ''}
+      ${originHtml(i)}
+      ${firstStep(i) ? `<div style="margin-top:8px"><b>Start:</b> ${rich(firstStep(i))}</div>` : ''}
+      ${messageHtml(i)}
+      ${stepsHtml(i)}
+      <div class="row-actions">
+        ${linksHtml(i)}
+        <button class="btn small" data-pin="${esc(i.key)}">${i.pinned ? 'Unpin' : 'Do this first'}</button>
+        <button class="btn small" data-snooze="${esc(i.key)}">Tomorrow</button>
+        <button class="btn small" data-monday="${esc(i.key)}">Next week</button>
+        <button class="btn small" data-discard="${esc(i.key)}" title="Throw it away for good. It stays only under Done, Discarded.">Discard</button>
+        ${agentBtns(i, 'small')}
+      </div>
+      ${notesHtml(i)}
+      <div class="triage"><span class="sub">Move to:</span> ${moveButtons(i)}</div>
+      ${provenance(i)}
+    </div>` : ''}
+  </div>`;
+}
+function moveButtons(i) {
+  const q = quad(i);
+  return [['do', 'Do now', 1, 1], ['plan', 'Plan', 0, 1], ['quick', 'Quick', 1, 0], ['later', 'Later', 0, 0]]
+    .filter(([k]) => k !== q)
+    .map(([k, l, u, im]) => `<button class="btn small" data-move="${esc(i.key)}" data-u="${u}" data-i="${im}">${l}</button>`).join('');
+}
+const list = (items, empty = 'Nothing here.') =>
+  `<div class="list">${items.length ? items.map(itemRow).join('') : `<div class="empty">${empty}</div>`}</div>`;
+
+function wins() {
+  const d = state.items.filter(i => i.status === 'done').sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+  const t = d.filter(i => (i.done_at || '').slice(0, 10) === today());
+  return { all: d, today: t };
+}
+function winsHtml() {
+  const w = wins().all;
+  if (!w.length) return '';
+  return `<h2>Done this week · ${w.length}</h2>
+    <button class="btn small" data-mode="done">See what you finished</button>`;
+}
+
+// Done tab: one timeline, newest first, loaded a page at a time as he scrolls.
+// The same timeline can show what he discarded instead. Rarely used, so it is off by default.
+const done = { items: [], more: true, next: null, loading: false, discarded: false };
+async function loadDone(reset) {
+  if (reset) Object.assign(done, { items: [], more: true, next: null });
+  if (done.loading || !done.more) return;
+  done.loading = true;
+  try {
+    const q = new URLSearchParams({ limit: 30, ...(done.next ? { before: done.next } : {}),
+      ...(done.discarded ? { status: 'discarded' } : {}) });
+    const page = await (await fetch('/api/done?' + q)).json();
+    const have = new Set(done.items.map(i => i.key));
+    done.items.push(...page.items.filter(i => !have.has(i.key)));
+    Object.assign(done, { more: page.more, next: page.next });
+  } catch (e) { toast('Could not load more.'); done.more = false; }
+  done.loading = false;
+  if (state.mode === 'done') render();
+}
+function doneBucket(iso) {
+  const d = new Date(iso), now = new Date();
+  const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  if (d >= week) return 'This week';
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return 'This month';
+  return d.toLocaleDateString(undefined, { month: 'long', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+}
+function renderDone() {
+  const sw = `<div class="sub" style="text-align:right;margin-bottom:10px">${done.discarded
+    ? '<b>Discarded</b> <button class="btn small" data-discarded="0">Back to done</button>' : '<button class="btn small" data-discarded="1">Discarded</button>'}</div>`;
+  if (!done.items.length) return sw + (done.loading || done.more ? '<div class="more" id="doneMore">Loading…</div>'
+    : `<div class="empty">${done.discarded ? 'Nothing discarded.' : 'Nothing finished yet. The first one is the hardest.'}</div>`);
+  const groups = [];
+  for (const i of done.items) {
+    const b = doneBucket(i.done_at);
+    if (groups.at(-1)?.name !== b) groups.push({ name: b, items: [] });
+    groups.at(-1).items.push(i);
+  }
+  const when = iso => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${sw}<ul class="timeline wins">${groups.map(g => `<li class="divider">${esc(g.name)}<small>${g.items.length}${
+      g === groups.at(-1) && done.more ? '+' : ''}</small></li>${g.items.map(i =>
+      `<li class="win"><span class="when">${when(i.done_at)}</span>${winRow(i).replace(/^<li>|<\/li>$/g, '')}</li>`).join('')}`).join('')}</ul>
+    <div class="more" id="doneMore">${done.more ? 'Loading more…' : `That is all of it. ${done.items.length} things ${done.discarded ? 'discarded' : 'done'}.`}</div>`;
+}
+const doneObserver = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) loadDone(); }, { rootMargin: '400px' });
+// Which finished items he expanded, so a re-render keeps them open. Collapsed by default.
+const openWins = new Set();
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset?.win;
+  if (k) e.target.open ? openWins.add(k) : openWins.delete(k);
+}, true);
+function winRow(i) {
+  const when = i.done_at ? new Date(i.done_at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const gone = i.status === 'discarded';
+  const by = i.done_by === 'agent' ? 'closed at source' : 'you';
+  const steps = i.steps.length ? `<ul>${i.steps.map(s => `<li class="${s.done ? 'done' : ''}">${rich(s.text)}</li>`).join('')}</ul>` : '';
+  const notes = (i.notes || []).map(n => `<div class="n">${rich(n.text)} <small class="sub">${ago(n.at)}</small></div>`).join('');
+  const links = linksHtml(i);
+  return `<li><details data-win="${esc(i.key)}" ${openWins.has(i.key) ? 'open' : ''}>
+    <summary><b>${gone ? '✕' : '✓'}</b> ${esc(i.title)} <span class="sub">${i.done_by === 'agent' ? '(closed at source)' : ''}</span></summary>
+    <div class="about">
+      <div class="sub">${gone ? 'Discarded' : 'Done'} ${esc(when)} · ${by}${i.resolution ? ' · ' + rich(i.resolution) : ''}${i.prev_keys?.length ? ' · started as ' + esc(i.prev_keys.join(', ')) : ''}</div>
+      ${i.why ? `<div>${rich(i.why)}</div>` : ''}
+      ${originHtml(i)}
+      ${steps}
+      ${notes ? `<div class="notes">${notes}</div>` : ''}
+      ${links || gone ? `<div class="acts">${links}${gone ? `<button class="btn small" data-restore="${esc(i.key)}">Restore</button>` : ''}</div>` : ''}
+    </div></details></li>`;
+}
+function triageHtml() {
+  const t = open().filter(i => i.needs_triage);
+  if (!t.length) return '';
+  return `<h2>Brain dump · ${t.length}</h2>${list(t)}
+    <div class="sub" style="margin-top:6px">The morning scan breaks these into steps. Or sort one now: open it, pick a box.</div>`;
+}
+
+function changesHtml() {
+  const ack = state.meta.last_ack;
+  if (ack && new Date(ack).toDateString() === new Date().toDateString()) return '';
+  const ev = state.changes?.events || [];
+  if (!ev.length) return '';
+  const last = new Map();
+  for (const e of ev) last.set(e.key + e.type + e.actor, e);
+  const folded = new Set(state.items.filter(i => i.status === 'dropped' && i.done_by === 'agent').map(i => i.key));
+  // A branch that became a PR is one item: its old "closed" and the PR's "new" are not news.
+  const cont = new Set(ev.filter(e => e.type === 'continued').map(e => e.key));
+  const pick = (actor, types) => [...last.values()].filter(e => e.actor === actor && types.includes(e.type) && !folded.has(e.key) && e.status !== 'discarded'
+    && !(cont.has(e.key) && ['added', 'resolved'].includes(e.type)));
+  const title = e => esc(e.title || e.detail.title || e.key);
+  const grp = (label, arr, fmt) => arr.length ? `<div class="grp"><b>${label} · ${arr.length}</b><ul>${
+    arr.slice(0, 5).map(e => `<li>${fmt(e)}</li>`).join('')}${arr.length > 5 ? `<li class="sub">and ${arr.length - 5} more</li>` : ''}</ul></div>` : '';
+  const mine = pick('me', ['done']);
+  const since = state.changes.since;
+  return `<div class="changes">
+    <div class="top"><h3>Since you last looked</h3><button class="btn small" data-ack>Got it</button></div>
+    <div class="sub">${since ? 'Changes since ' + ago(since) : ''}</div>
+    ${mine.length ? `<div class="yay">You finished ${mine.length} thing${mine.length > 1 ? 's' : ''}. That counts.</div>` : ''}
+    ${grp('Closed for you <span class="by ai">AI</span>', pick('ai', ['resolved']), e => `${title(e)} <span class="sub">(${esc(e.detail.resolution || 'resolved')})</span>`)}
+    ${grp('New <span class="by ai">AI</span>', pick('ai', ['added']), e => `${title(e)} <span class="sub">→ ${QNAME[e.detail.quad] || ''}</span>`)}
+    ${grp('Moved along', pick('ai', ['stage', 'continued']), e => e.type === 'continued'
+      ? `${title(e)} <span class="sub">(was: ${esc(e.detail.title || e.detail.frm)})</span>`
+      : `${title(e)}: <span class="sub">${esc(e.detail.frm || 'new')} → </span>${esc(e.detail.to)}`)}
+    ${grp('Back on the board', pick('ai', ['reopened']), e => `${title(e)} <span class="sub">(${esc(e.detail.stage || 'changed')})</span>`)}
+    ${grp('Re-sorted <span class="by ai">AI</span>', pick('ai', ['moved', 'sorted']), e => `${title(e)} <span class="sub">→ ${QNAME[e.detail.to || e.detail.quad]}</span>`)}
+  </div>`;
+}
+function renderStart() {
+  const r = ranked();
+  const top = r[0];
+  const note = state.meta.note;
+  const finishLine = ranked().filter(i => i.kind === 'finish' && i !== top);
+  const next = r.slice(1).filter(i => i.kind !== 'finish').slice(0, 3);
+  return `
+    ${changesHtml()}
+    ${note ? `<div class="note"><div class="head">${esc(note.headline || '')}</div>${note.body ? `<div class="body">${esc(note.body)}</div>` : ''}</div>` : ''}
+    ${hero(top, 'Start here', top ? `<button class="btn" data-discard="${esc(top.key)}" title="Throw it away for good. It stays only under Done, Discarded.">Discard</button>` : '')}
+    <h2>Up next</h2>${list(next, 'Nothing else urgent. Pick from the finish line.')}
+    <h2>Finish line · ${finishLine.length}</h2>
+    <div class="sub" style="margin:-4px 0 8px">Started, not shipped. One push each.</div>
+    ${list(finishLine.slice(0, 5), 'Nothing stuck. Good.')}
+    ${finishLine.length > 5 ? `<div class="sub" style="margin-top:6px">${finishLine.length - 5} more in Everything.</div>` : ''}
+    ${triageHtml()}
+    ${winsHtml()}`;
+}
+function renderBreak() {
+  const small = ranked().filter(i => i.estimate_min != null && i.estimate_min <= 15);
+  if (!state.breakPick || !small.find(i => i.key === state.breakPick)) state.breakPick = small[0]?.key;
+  const pick = small.find(i => i.key === state.breakPick);
+  return `<div class="note"><div class="head">Short break between calls?</div>
+    <div class="body">One small thing. Under 15 minutes. Then stop.</div></div>
+    ${pick ? hero(pick, 'Quick win', small.length > 1 ? `<button class="btn" data-another>Another one</button>` : '') :
+      `<div class="hero"><div class="title">No small tasks right now.</div><div class="why">Rest is fine too.</div></div>`}
+    ${small.length > 1 ? `<h2>Other quick ones · ${small.length - 1}</h2>${list(small.filter(i => i !== pick).slice(0, 5))}` : ''}`;
+}
+function renderAll() {
+  const r = ranked();
+  const q = k => r.filter(i => quad(i) === k);
+  const box = (k, name, hint) => `<div class="quad ${k}"><h3>${name} <small>${hint} · ${q(k).length}</small></h3>${list(q(k), 'Empty.')}</div>`;
+  const snoozed = state.items.filter(i => i.status === 'snoozed');
+  return `${triageHtml()}
+    <h2>Priority matrix</h2>
+    <div class="matrix">
+      ${box('do', 'Do now', 'urgent, matters')}
+      ${box('plan', 'Plan', 'matters, not urgent')}
+      ${box('quick', 'Quick', 'urgent, small')}
+      ${box('later', 'Later', 'maybe never')}
+    </div>
+    ${snoozed.length ? `<h2>Snoozed · ${snoozed.length}</h2>${list(snoozed)}` : ''}
+    ${winsHtml()}`;
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+  const note = state.meta.note;
+  const scanned = note?.at ? new Date(note.at) : null;
+  $('#sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) +
+    (scanned ? ` · scanned ${scanned.toLocaleDateString() === new Date().toLocaleDateString() ? scanned.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : scanned.toLocaleDateString()}` : '');
+  const w = wins();
+  $('#winsPill').textContent = w.today.length ? `${w.today.length} done today` : (w.all.length ? `${w.all.length} done this week` : '');
+  $('#view').innerHTML = state.mode === 'break' ? renderBreak() : state.mode === 'all' ? renderAll()
+    : state.mode === 'done' ? renderDone() : renderStart();
+  doneObserver.disconnect();
+  if (state.mode === 'done') { const m = $('#doneMore'); if (m && done.more) doneObserver.observe(m); }
+}
+
+async function copyText(text, msg = 'Copied.') {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (err) {}
+  if (!ok) { // plain http: the clipboard API is blocked, the old way still works
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    (document.querySelector('dialog[open]') || document.body).appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (err) {} ta.remove();
+  }
+  toast(ok ? msg : 'Copy failed. Select the text by hand.');
+}
+
+const t3 = { key: null };
+function setEffort() {
+  const m = state.t3Models.find(m => m.id === $('#t3model').value);
+  $('#t3effort').value = m ? `${m.effort} (model default)` : '';
+}
+const T3_LIMITS = 'Stop at a draft for anything that reaches people or a remote: messages, PR comments, pushes, merges. I do those myself.';
+const T3_ASK_FIRST = 'For steps marked (ask me first), prepare everything, then ask me before you do them. Anything else that reaches people or a remote (messages, PR comments, pushes, merges) stops at a draft.';
+function t3Prompt(it) {
+  const t = it.t3, pick = t.steps.filter(s => t3.sel.has(s.n)), rest = t.steps.filter(s => !t3.sel.has(s.n));
+  const parts = [t.goal];
+  const mine = pick.some(s => !s.agent);
+  if (pick.length) parts.push(`\nDo ${pick.length > 1 ? 'these steps' : 'this step'}:\n${pick.map(s => '- ' + s.text + (s.agent ? '' : ' (ask me first)')).join('\n')}`);
+  parts.push(`Done when ${pick.length > 1 ? 'each of them is' : pick.length ? 'it is' : 'that is'} complete, or you reach a point that needs me and say exactly what.`);
+  parts.push(mine ? T3_ASK_FIRST : T3_LIMITS);
+  if (rest.length) parts.push(`\nThe item's other open steps are mine, so skip them:\n${rest.map(s => '- ' + s.text).join('\n')}`);
+  parts.push('\n' + t.context);
+  return parts.join('\n');
+}
+function t3Title(it) {
+  const pick = it.t3.steps.filter(s => t3.sel.has(s.n));
+  return (pick.length === 1 ? `${pick[0].text} (${it.title})` : it.title).slice(0, 90);
+}
+function t3Refresh(force) {
+  const it = state.items.find(i => i.key === t3.key);
+  if (!force && ($('#t3prompt').value !== t3.prompt || $('#t3title').value !== t3.title)
+      && !confirm('Rebuild the prompt and title from the steps? Your edits to them will be lost.')) return false;
+  t3.prompt = $('#t3prompt').value = t3Prompt(it);
+  t3.title = $('#t3title').value = t3Title(it);
+  return true;
+}
+function openT3(key, n) {
+  const it = state.items.find(i => i.key === key);
+  t3.key = key;
+  const steps = it.t3.steps;
+  t3.sel = new Set(n != null ? [n] : steps.filter(s => s.agent).map(s => s.n));
+  $('#t3stepsBox').style.display = steps.length ? '' : 'none';
+  $('#t3steps').innerHTML = steps.map(s => `<label><input type="checkbox" data-t3sel="${s.n}" ${t3.sel.has(s.n) ? 'checked' : ''}>
+    <span>${rich(s.text)}${s.agent ? '' : '<span class="yours" title="Sends, posts, pushes or needs you in person">yours</span>'}</span></label>`).join('');
+  $('#t3model').innerHTML = state.t3Models.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
+  setEffort();
+  $('#t3project').value = it.t3.project;
+  t3Refresh(true);
+  $('#t3result').textContent = ''; $('#t3result').className = 'result';
+  $('#t3start').disabled = false;
+  $('#t3dlg').showModal();
+}
+$('#t3model').addEventListener('change', setEffort);
+$('#t3steps').addEventListener('change', e => {
+  const n = +e.target.dataset.t3sel;
+  const had = t3.sel.has(n);
+  had ? t3.sel.delete(n) : t3.sel.add(n);
+  if (!t3Refresh(false)) { had ? t3.sel.add(n) : t3.sel.delete(n); e.target.checked = had; }
+});
+$('#t3copy').addEventListener('click', () => copyText($('#t3prompt').value, 'Prompt copied.'));
+$('#t3start').addEventListener('click', async () => {
+  const res = $('#t3result');
+  $('#t3start').disabled = true; res.className = 'result'; res.textContent = 'Starting...';
+  try {
+    const r = await fetch('/api/items/' + encodeURIComponent(t3.key) + '/t3', { method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ title: $('#t3title').value,
+        model: $('#t3model').value, project: $('#t3project').value, prompt: $('#t3prompt').value,
+        steps: state.items.find(i => i.key === t3.key).t3.steps.filter(s => t3.sel.has(s.n)).map(s => s.text) }) });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error || r.statusText);
+    res.innerHTML = out.link ? `Started. <a href="${esc(out.link)}" target="_blank" rel="noopener">Open the thread ↗</a>` : `Started thread ${esc(out.threadId)}.`;
+    toast('Thread started.');
+    load();
+  } catch (err) {
+    res.className = 'result err'; res.textContent = 'Could not start: ' + err.message;
+    $('#t3start').disabled = false;
+  }
+});
+
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-ack]')) {
+    await fetch('/api/ack', { method: 'POST' });
+    state.meta.last_ack = new Date().toISOString(); render(); return;
+  }
+  const t = e.target.closest('[data-mode],[data-done],[data-snooze],[data-monday],[data-pin],[data-discard],[data-restore],[data-discarded],[data-another],[data-move],[data-toggle]');
+  if (e.target.closest('[data-copy]')) {
+    const cb = e.target.closest('[data-copy]');
+    const it = state.items.find(i => i.key === cb.dataset.copy);
+    copyText(allMessages(it)[+cb.dataset.n || 0].text);
+    return;
+  }
+  if (e.target.closest('[data-share]')) {
+    copyText(state.items.find(i => i.key === e.target.closest('[data-share]').dataset.share).share, 'Copied.');
+    return;
+  }
+  if (e.target.closest('[data-ref]')) {
+    copyText(state.items.find(i => i.key === e.target.closest('[data-ref]').dataset.ref).ref, 'Reference copied.');
+    return;
+  }
+  if (e.target.closest('[data-t3]')) { const b = e.target.closest('[data-t3]'); openT3(b.dataset.t3, b.dataset.n != null ? +b.dataset.n : null); return; }
+  if (!t || e.target.matches('[data-step]') || e.target.closest('a')) return;
+  const d = t.dataset;
+  if (d.mode) { e.preventDefault(); state.mode = d.mode; try { localStorage.setItem('fb-mode', d.mode); } catch (e) {}
+    if (d.mode === 'done') { done.discarded = false; loadDone(true); } render(); window.scrollTo(0, 0); }
+  else if (d.done) { e.preventDefault(); const it = state.items.find(i => i.key === d.done);
+    if (it.status === 'done') await patch(d.done, { status: 'open' });
+    else { await finish(d.done); askWhy(d.done, 'done', 'Done. Anything to remember?'); } }
+  else if (d.snooze) { await patch(d.snooze, { status: 'snoozed', days: 1 }); askWhy(d.snooze, 'snoozed', 'Moved to tomorrow.'); }
+  else if (d.monday) { await patch(d.monday, { status: 'snoozed', until: 'monday' }); askWhy(d.monday, 'monday', 'Moved to next week.'); }
+  else if (d.pin) { const it = state.items.find(i => i.key === d.pin); await patch(d.pin, { pinned: !it.pinned });
+    if (!it.pinned) askWhy(d.pin, 'pinned', 'Pinned to the top.'); }
+  else if (d.discard) { await patch(d.discard, { status: 'discarded' });
+    state.items = state.items.filter(i => i.key !== d.discard); render();
+    askWhy(d.discard, 'discarded', 'Discarded for good. Restore it from Done, Discarded.'); }
+  else if (d.restore) { await patch(d.restore, { status: 'open' }); toast('Back on the board.');
+    await load(); loadDone(true); }
+  else if (d.discarded) { e.preventDefault(); done.discarded = d.discarded === '1'; loadDone(true); render(); window.scrollTo(0, 0); }
+  else if ('another' in d) {
+    const small = ranked().filter(i => i.estimate_min != null && i.estimate_min <= 15);
+    const n = small.findIndex(i => i.key === state.breakPick);
+    state.breakPick = small[(n + 1) % small.length]?.key; render();
+  }
+  else if (d.move) { await patch(d.move, { urgent: d.u === '1', important: d.i === '1' });
+    askWhy(d.move, 'moved', 'Moved.'); }
+  else if (d.toggle) { state.open.has(d.toggle) ? state.open.delete(d.toggle) : state.open.add(d.toggle); render(); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (!t.matches('[data-step]')) return;
+  const it = state.items.find(i => i.key === t.dataset.step);
+  const steps = it.steps.map((s, n) => n === +t.dataset.n ? { ...s, done: t.checked } : s);
+  const updated = await patch(it.key, { steps });
+  if (t.checked && updated.steps.every(s => s.done)) toast('All steps done. Mark it Done?');
+  else if (t.checked) toast('Step done.');
+});
+$('#whyform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const key = why.key, text = $('#whyInput').value;
+  closeWhy();
+  if (key) await saveNote(key, text, why.action);
+});
+$('#whyClose').addEventListener('click', closeWhy);
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-noteform]');
+  if (!f) return;
+  e.preventDefault();
+  await saveNote(f.dataset.noteform, f.querySelector('input').value, '');
+});
+$('#capture').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#captureInput').value.trim();
+  if (!v) return;
+  const r = await fetch('/api/items', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ title: v }) });
+  state.items.push(await r.json());
+  $('#captureInput').value = '';
+  toast('Captured. Out of your head.');
+  render();
+});
+const scan = { timer: null, running: false };
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+function showScan(st) {
+  const b = $('#scanBtn');
+  const was = scan.running;
+  scan.running = !!st.running;
+  b.disabled = scan.running;
+  b.textContent = scan.running ? `Scanning since ${hhmm(st.startedAt)}…` : 'Refresh board';
+  clearTimeout(scan.timer);
+  if (scan.running) scan.timer = setTimeout(pollScan, 15000);
+  else if (was) {
+    load();
+    toast(st.status === 'success' ? 'Board refreshed.' : `Scan ended: ${st.status || 'unknown'}.`);
+  }
+}
+async function pollScan() {
+  try { const r = await fetch('/api/scan'); const st = await r.json(); if (r.ok) showScan(st); } catch (e) {}
+}
+$('#scanBtn').addEventListener('click', async () => {
+  $('#scanBtn').disabled = true;
+  try {
+    const r = await fetch('/api/scan', { method: 'POST' });
+    const st = await r.json();
+    if (!r.ok) throw new Error(st.error || r.statusText);
+    toast(st.started ? 'Scan started. Takes a few minutes.' : 'A scan is already running.');
+    showScan(st);
+  } catch (err) { $('#scanBtn').disabled = false; toast('Could not start the scan: ' + err.message); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollScan(); } });
+pollScan();
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Departures settings. Copy to ~/.config/departures/config.toml and edit.
+# Another location: set DEPARTURES_CONFIG=/path/to/config.toml.
+# Every key can be overridden from the environment as DEPARTURES_<SECTION>_<KEY>,
+# lists comma separated, for example DEPARTURES_SERVER_PORT=6200 or DEPARTURES_GITHUB_ORGS=acme,acme-labs.
+# All values below are examples.
+
+[owner]
+name = "Alex"                        # how the morning scan calls you
+
+[server]
+bind = "127.0.0.1"                   # "0.0.0.0" to open it from other devices (no login: private networks only)
+port = 6120
+state_dir = "~/.local/state/departures"   # SQLite board and the agent inbox
+
+[github]
+orgs = ["acme"]                      # PR search scope; the first one is the default for a bare repo#123
+user = ""                            # optional; the gh CLI's signed-in user is used for live PR status
+
+[jira]
+site = "https://acme.atlassian.net"  # empty: no Jira links or status
+projects = ["PROJ"]                  # only these keys become Jira links (empty: any KEY-123)
+acli = "acli"                        # Atlassian CLI, signed in, for live ticket status
+acli_config = "~/.config/acli/jira_config.yaml"   # read for your account id
+dev_field = "customfield_10000"      # development panel (linked PRs)
+sprint_field = "customfield_10021"   # sprint; differs between Jira sites
+
+[paths]
+repo_roots = ["~/code/acme"]         # local branch scan and the T3 project lookup
+daily_notes = "~/notes/daily/{date}.md"   # {date} is YYYY-MM-DD; empty to skip
+people = "~/.config/departures/people.md" # who is who, see agent/people.example.md
+
+[t3]
+default_project = "~/code/acme"      # T3 Code project folder for items without a repo
+scratch = "~/.t3/scratch"            # folder for items with no project at all
+bin = ""                             # t3 binary; empty: newest under ~/.t3/runtime/versions
+models = [
+  { id = "claude-opus-5-5", label = "Opus 5.5", effort = "medium" },
+  { id = "claude-sonnet-5-5", label = "Sonnet 5.5", effort = "high" },
+]
+
+[scan]
+job_id = "departures-morning"        # scheduler job that runs agent/morning.md
+scheduler = "scheduler"              # scheduler CLI (job show|patch|run, snapshot)
+model = "claude-sonnet-5-5"
+timezone = "Europe/Berlin"
+open_hour = 8                        # "Station opens at" default and the scan's hour
+days = "1-5"                         # cron day-of-week field
+timeout_minutes = 40
+extra_dirs = []                      # more folders the scan may read
+extra_tools = [                      # more Claude tool rules the scan may use, for example read-only chat tools
+  # "mcp__claude_ai_Slack__slack_search_public",
+]

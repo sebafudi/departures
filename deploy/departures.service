@@ -1,0 +1,12 @@
+[Unit]
+Description=Departures (ADHD task board)
+
+[Service]
+# Port, bind address and state folder come from ~/.config/departures/config.toml.
+# Link the CLI first: ln -s "$PWD/departures.py" ~/.local/bin/departures
+ExecStart=/usr/bin/python3 %h/.local/bin/departures serve
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
