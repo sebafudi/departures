@@ -138,6 +138,11 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   button turns into a hazard-striped "End inspection" (a reload closes the station again). The brain dump stays
   usable on top of the cover, and the cover counts the notes waiting for the morning scan.
 
+**Screen changes**: only a change of the full screen (the station cover and its states, engineering works, the
+final inspection, focus) is animated; everything else repaints at once. The cog menu picks the style: **Train**
+(a train crosses from the left and pulls the new screen in behind it), **Quick slide** (the screen comes up from the
+bottom, and slides back down when you return to the board) or **Off**. Reduced motion turns it off.
+
 Every GitHub PR anywhere on the board (titles, notes, steps, `repo#123`, full PR URLs, link buttons)
 gets live status icons after it, no text: the PR state as a colored GitHub octicon (open, draft,
 merged, closed), then one icon per signal (waiting for your review, you approved, approved and ready

@@ -502,6 +502,26 @@ body.night .notice, body.works .notice { z-index: 56; }
 .urg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; }
 .nc .report { color: var(--text); }
 .nc .report small { display: block; color: var(--dim); font-size: 15px; margin-top: 6px; }
+/* Screen changes: only when the full-screen layer changes (board, station cover, works, inspection, focus).
+   "train": a train crosses from the left and pulls the new screen in behind it. "slide": a quick pull from the bottom. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(vt-train), ::view-transition-group(vt-rail) { animation: none; }
+html[data-vt="slide"][data-vt-dir="in"]::view-transition-new(root) { animation: vt-up .3s var(--ease) both; }
+html[data-vt="slide"][data-vt-dir="out"]::view-transition-old(root) { animation: vt-down .24s cubic-bezier(.5, 0, .9, .4) both; z-index: 1; }
+@keyframes vt-up { from { transform: translateY(100%); } }
+@keyframes vt-down { to { transform: translateY(100%); } }
+html[data-vt="train"]::view-transition-new(root) { animation: vt-reveal 1.15s cubic-bezier(.5, 0, .3, 1) both; }
+html[data-vt="train"]::view-transition-old(root) { animation: vt-dim 1.15s ease both; }
+::view-transition-new(vt-train) { animation: vt-run 1.15s cubic-bezier(.5, 0, .3, 1) both; }
+::view-transition-new(vt-rail) { animation: vt-rail 1.15s linear both; }
+@keyframes vt-reveal { from { clip-path: inset(0 calc(100vw + 720px) 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes vt-run { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+@keyframes vt-dim { to { filter: brightness(.55); } }
+@keyframes vt-rail { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+#vtTrain { position: fixed; left: 0; top: calc(50% - 58px); width: 720px; height: 104px; z-index: 90; pointer-events: none; view-transition-name: vt-train; }
+#vtTrain svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(2, 8, 20, .55)); }
+#vtRail { position: fixed; left: 0; right: 0; top: calc(50% + 46px); height: 10px; z-index: 89; pointer-events: none; view-transition-name: vt-rail;
+  border-block: 2px solid var(--line-2); background: repeating-linear-gradient(90deg, #4a3a22 0 6px, transparent 6px 20px); }
 #scanBtn { position: relative; }
 #scanBtn.works-on { color: var(--yellow); }
 #scanBtn.works-on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 3px; border-radius: 2px;
@@ -725,6 +745,40 @@ if (savedFilter && savedFilter.date === new Date().toDateString()) S.filter = sa
 // End-of-time sound: a synth chime or a random Tokyo departure melody (files served from the [sound] folder).
 const sound = { on: LS.get('sound', true), kind: LS.get('sound-kind', 'chime'), vol: LS.get('sound-vol', 0.6), list: null, last: null, el: null };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+/* ---------- screen changes ---------- */
+// Which full screen is up. A change of it (and only that) is animated; normal interactions repaint at once.
+const scr = { key: null, busy: false, ready: false };
+const vtKind = () => LS.get('vt', 'train');
+function screenKey() {
+  if (S.focusOpen && sesState()) return 'focus';
+  const cs = coverState();
+  if (cs === 'checking' || cs === 'urgent') return 'ev:' + cs;
+  if (works.show && scan.running) return 'works';
+  return cs ? 'cover:' + cs : 'board';
+}
+const TRAIN_SVG = `<svg viewBox="0 0 720 104" aria-hidden="true">
+  ${[0, 228].map(x => `<g transform="translate(${x} 0)"><rect x="6" y="14" width="214" height="70" rx="10" fill="#143561" stroke="#36577f" stroke-width="2"/>
+    <rect x="6" y="56" width="214" height="7" fill="#ffd200"/>${[22, 70, 118, 166].map(w => `<rect x="${w}" y="26" width="38" height="22" rx="3" fill="#cfe0f5" opacity=".85"/>`).join('')}
+    ${[40, 70, 156, 186].map(c => `<circle cx="${c}" cy="88" r="10" fill="#10161f" stroke="#a9bcd4" stroke-width="3"/>`).join('')}<rect x="220" y="52" width="8" height="6" fill="#36577f"/></g>`).join('')}
+  <g transform="translate(456 0)"><path d="M6 14h170c40 0 76 24 82 56v14H6z" fill="#ffd200" stroke="#10161f" stroke-width="2"/>
+    <path d="M150 22h22c26 0 50 14 60 34h-82z" fill="#0c2340"/><rect x="20" y="26" width="40" height="22" rx="3" fill="#0c2340"/><rect x="72" y="26" width="40" height="22" rx="3" fill="#0c2340"/>
+    <rect x="6" y="62" width="252" height="8" fill="#10161f"/><circle cx="246" cy="76" r="5" fill="#fff6c2"/>
+    ${[40, 70, 170, 200].map(c => `<circle cx="${c}" cy="88" r="10" fill="#10161f" stroke="#a9bcd4" stroke-width="3"/>`).join('')}</g></svg>`;
+function screenGo(fn) {
+  if (scr.busy) return fn();
+  const run = () => { scr.busy = true; try { fn(); } finally { scr.busy = false; } };
+  const prev = scr.key, next = screenKey();
+  scr.key = next;
+  const kind = vtKind();
+  if (!scr.ready || prev === next || kind === 'off' || reduced.matches || !document.startViewTransition || document.hidden) return run();
+  const html = document.documentElement;
+  html.dataset.vt = kind; html.dataset.vtDir = next === 'board' ? 'out' : 'in';
+  const t = document.startViewTransition(() => {
+    run();
+    if (kind === 'train') document.body.insertAdjacentHTML('beforeend', `<div id="vtRail" aria-hidden="true"></div><div id="vtTrain" aria-hidden="true">${TRAIN_SVG}</div>`);
+  });
+  t.finished.finally(() => { $('#vtTrain')?.remove(); $('#vtRail')?.remove(); delete html.dataset.vt; delete html.dataset.vtDir; });
+}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1188,6 +1242,9 @@ function menuHtml() {
       <div class="seg" role="group" aria-label="Which sound">${[['chime', 'Chime'], ['tokyo', 'Tokyo melody']].map(([v, l]) =>
         `<button data-act="sound-kind" data-v="${v}" aria-pressed="${sound.kind === v}">${l}</button>`).join('')}</div>
       <label class="vol">Volume <input type="range" id="soundVol" min="0" max="1" step="0.05" value="${sound.vol}" aria-label="Volume"><button class="btn sm ghost" data-act="sound-test">Play</button></label></div>` : ''}
+    <div class="mi mi-set">${ic('train')}<span class="mt">Screen changes<small>How full screens arrive: the station cover, works, focus. Everything else stays instant.</small></span>
+      <div class="seg" role="group" aria-label="Screen changes">${[['train', 'Train'], ['slide', 'Quick slide'], ['off', 'Off']].map(([v, l]) =>
+        `<button data-act="vt-kind" data-v="${v}" aria-pressed="${vtKind() === v}">${l}</button>`).join('')}</div></div>
     <div class="mi mi-set">${ic('clock')}<span class="mt">Station opens at<small>The cover lifts and the morning scan runs then, Monday to Friday.</small></span>
       <div class="seg" role="group" aria-label="Station opens at">${[6, 7, 8, 9, 10].map(h =>
         `<button data-act="first-train" data-v="${h}" aria-pressed="${firstTrain() === h}">${pad(h)}:00</button>`).join('')}</div></div>
@@ -1293,7 +1350,8 @@ function nextTrain() {
   return t;
 }
 const untilText = mins => mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}` : `${Math.max(mins, 1)} min`;
-function renderCover() {
+function renderCover() { screenGo(renderCoverNow); }
+function renderCoverNow() {
   const el = $('#night'), st = coverState();
   document.body.classList.toggle('night', !!st);
   renderInspection();
@@ -1973,7 +2031,8 @@ function doneToday() {
   const all = S.items.filter(i => i.status === 'done' && i.done_at && new Date(i.done_at).toDateString() === t);
   return { all, mine: all.filter(i => i.done_by !== 'agent').length };
 }
-function render() {
+function render() { screenGo(renderNow); }
+function renderNow() {
   document.querySelectorAll('.tabs button').forEach(b => b.toggleAttribute('aria-current', false));
   const tab = document.querySelector(`.tabs button[data-v="${S.mode === 'shutdown' ? '' : S.mode}"]`);
   if (tab) tab.setAttribute('aria-current', 'page');
@@ -2122,6 +2181,7 @@ const ACTIONS = {
   'checkin-more': () => sessionAct({ action: 'extend', minutes: 10 }),
   'checkin-break': async () => { await sessionAct({ action: 'start', minutes: 5, kind: 'break' }); S.focusOpen = true; render(); },
   sound: () => { sound.on = !sound.on; LS.set('sound', sound.on); render(); if (!$('#menu').hidden) toggleMenu(true); },
+  'vt-kind': d => { LS.set('vt', d.v); if (!$('#menu').hidden) toggleMenu(true); },
   'sound-kind': d => { sound.kind = d.v; LS.set('sound-kind', d.v); render(); if (!$('#menu').hidden) toggleMenu(true); chime(true); },
   'sound-test': () => chime(true),
   filter: d => { const v = d.dim === 'time' ? +d.v : d.v; S.filter[d.dim] = S.filter[d.dim] === v ? null : v; saveFilter(); render(); },
@@ -2360,7 +2420,8 @@ async function startScan() {
 }
 function openWorks() { works.show = true; LS.set('works-run', scan.id || ''); renderWorks(); clearTimeout(scan.timer); scan.timer = setTimeout(pollScan, 5000); }
 function hideWorks() { works.show = false; LS.set('works-run', '-'); renderWorks(); toast('The works carry on. The board reloads when they end.'); }
-function renderWorks() {
+function renderWorks() { screenGo(renderWorksNow); }
+function renderWorksNow() {
   if (insp.shown) return;  // the final inspection owns the screen
   const el = $('#works'), on = works.show && scan.running;
   document.body.classList.toggle('works', on);
@@ -2403,7 +2464,7 @@ window.addEventListener('pagehide', () => LS.set('last-visit', Date.now()));
 setInterval(tick, 1000);
 pollPRs();
 pollScan();
-load().then(() => { tick(); if (S.mode === 'done') loadDone(true); }).catch(err => {
+load().then(() => { scr.ready = true; tick(); if (S.mode === 'done') loadDone(true); }).catch(err => {
   $('#view').innerHTML = `<div class="empty-row">Could not load the board: ${esc(err.message)}. Is the service running?</div>`;
 });
 </script>
