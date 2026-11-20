@@ -1030,6 +1030,7 @@ function detailHtml(i, boardingNow) {
       <button class="btn" data-act="snooze" data-key="${k}">Not today</button>
       ${boardingNow ? '' : `<button class="btn" data-act="board" data-key="${k}">Do this now</button>`}
       ${linkBtns(i)}
+      ${i.t3 ? `<button class="btn" data-act="t3" data-key="${k}">Start T3 thread</button>` : ''}
     </div>
     ${boardingNow ? messageHtml(i) : originHtml(i) + messageHtml(i) + stepsHtml(i)}
     <details class="moreopts" ${boardingNow ? '' : 'open'}><summary>${boardingNow ? `${i.steps.length ? `Steps (${i.steps.filter(x => x.done).length} of ${i.steps.length} done), source` : 'Source'}, notes and more options` : 'More options, notes and history'}</summary>
@@ -1041,7 +1042,6 @@ function detailHtml(i, boardingNow) {
       <button class="btn sm" data-act="discard" data-key="${k}" title="Throw it away for good. It stays under Done, Cancelled.">Discard</button>
       <button class="btn sm" data-act="share" data-key="${k}" title="Copy the item as text to send to someone">Copy</button>
       <button class="btn sm" data-act="ref" data-key="${k}" title="Copy a one-line reference to paste into an agent">Copy ref</button>
-      ${i.t3 ? `<button class="btn sm" data-act="t3" data-key="${k}">Start T3 thread</button>` : ''}
     </div>
     <div class="sortbar">Move to: ${moveButtons(i)}</div>
     ${notesHtml(i)}
@@ -1510,6 +1510,7 @@ function renderFocus() {
         ${ses.paused ? `<button class="btn" data-act="resume">${ic('play')}Resume</button>` : `<button class="btn" data-act="pause">${ic('pause')}Pause</button>`}
         <button class="btn" data-act="extend">${ic('plus')}5 min</button>
         ${!brk && i ? `<button class="btn go" data-act="done" data-key="${esc(i.key)}">${ic('check')}Done with it</button>` : ''}
+        ${!brk && i && i.t3 ? `<button class="btn" data-act="t3" data-key="${esc(i.key)}">Start T3 thread</button>` : ''}
         <button class="btn ghost" data-act="stop">${ic('stop')}${brk ? 'End break' : 'Stop session'}</button></div>`}
       ${!brk && i ? focusNotesHtml(i) : ''}
     </div>`;
