@@ -183,7 +183,7 @@ Each item is something they can act on. One item per decision or deliverable, no
 | `title` | Verb first, under 70 chars. "Ask Alex to review api#456", not "api#456". Write PRs as `repo#123` and tickets as `PROJ-120`: the app turns both into links. |
 | `why` | One line: who is waiting or what it unblocks. |
 | `kind` | `finish` (their own work not shipped), `review`, `reply`, `decide`, `admin`, `task`, `ask` (bundled requests for one topic, see 2b). |
-| `messages` | Only for `ask` and `reply`: list of `{via, to, text}`, the exact text to paste in each place. |
+| `messages` | List of `{via, to, text}`, the exact text to paste in each place. Required on `ask` and `reply`, and on any item (a `finish` too) with a step that posts or sends something: every such step needs its message, and the step names the same place as `to` ("Post the link in #team" with `to: "#team"`) so the app shows the text next to that step. Leave it out when nothing gets sent. |
 | `stage` | For `finish` and `review`. Short. Change it when the situation changes: a changed stage reopens an item they closed. |
 | `urgent` | Someone is blocked or waiting on them, a deadline in 2 working days or less, or it was asked 3+ days ago and still has no answer. |
 | `important` | Moves their own deliverables, the sprint goal, or something a lead called critical. |
