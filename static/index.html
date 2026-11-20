@@ -1874,9 +1874,30 @@ $('#whyform').addEventListener('submit', async e => {
   closeNotice();
   if (key && text) { await patch(key, { note: { text, action } }); toast('Note saved.'); }
 });
-async function copyText(text, msg = 'Copied.') {
+// Clean HTML for pasting into Teams, Slack or mail: the same links as on screen, without status icons.
+function pasteHtml(text) {
+  const box = document.createElement('div');
+  box.innerHTML = rich(text);
+  box.querySelectorAll('svg, .prs').forEach(e => e.remove());
+  box.querySelectorAll('.nw').forEach(e => e.replaceWith(...e.childNodes));
+  box.querySelectorAll('a').forEach(a => { a.removeAttribute('class'); a.removeAttribute('target'); a.removeAttribute('rel'); a.removeAttribute('title'); });
+  return box.innerHTML.replace(/\n/g, '<br>');
+}
+async function copyText(text, msg = 'Copied.', html = '') {
   let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch (err) {}
+  if (html && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+      ok = true;
+    } catch (err) {}
+  }
+  if (!ok && html) {
+    const onCopy = e => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', text); e.preventDefault(); };
+    document.addEventListener('copy', onCopy);
+    try { ok = document.execCommand('copy'); } catch (err) {}
+    document.removeEventListener('copy', onCopy);
+  }
+  if (!ok) try { await navigator.clipboard.writeText(text); ok = true; } catch (err) {}
   if (!ok) {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
     (document.querySelector('dialog[open]') || document.body).appendChild(ta); ta.select();
@@ -1926,8 +1947,8 @@ const ACTIONS = {
   ann: d => { S.annOpen[d.scope] = S.annOpen[d.scope] === d.v ? null : d.v; render(); },
   'news-open': () => { toggleMenu(false); S.mode = 'news'; S.planning = false; render(); window.scrollTo(0, 0); loadNews(); },
   'welcome-off': () => { S.welcome = -1; render(); },
-  'copy-msg': d => copyText(allMessages(byKey(d.key))[+d.n || 0].text),
-  share: d => copyText(byKey(d.key).share, 'Copied.'),
+  'copy-msg': d => { const t = allMessages(byKey(d.key))[+d.n || 0].text; return copyText(t, 'Copied with links.', pasteHtml(t)); },
+  share: d => { const t = byKey(d.key).share; return copyText(t, 'Copied with links.', pasteHtml(t)); },
   ref: d => copyText(byKey(d.key).ref, 'Reference copied.'),
   t3: d => openT3(d.key, d.n != null ? +d.n : null),
   'focus-len': d => { S.focusMin = +d.v; LS.set('focus-min', S.focusMin); render(); },
