@@ -18,7 +18,8 @@ One file, Python stdlib only. SQLite state lives outside the repo. Settings come
   departures report KEY TEXT [--moved-to KEY]  a thread's hand-off: what it did, what is left
   departures show KEY [--json]        one item for an agent (--json: the item and its history)
   departures config                   the effective settings as JSON (the morning scan reads them)
-  departures job                      the morning scan job JSON for the scheduler, built from config
+  departures job [--evening]          the morning scan (or evening check) job JSON for the scheduler
+  departures evening [result.json]    the evening check writes its verdict (urgent items or all clear)
 
 `focusboard` is an old name for the same CLI and still works if linked.
 
@@ -59,7 +60,7 @@ DEFAULTS = {
                       {"id": "claude-haiku-5-5", "label": "Haiku 5.5", "effort": "medium"}]},
     "scan": {"job_id": "departures-morning", "scheduler": "scheduler", "model": "claude-sonnet-5-5",
              "timezone": "UTC", "open_hour": 8, "days": "1-5", "timeout_minutes": 40,
-             "extra_dirs": [], "extra_tools": []},
+             "extra_dirs": [], "extra_tools": [], "evening_job_id": "", "evening_timeout_minutes": 15},
     "sound": {"melodies": "~/.local/share/departures/melodies"},
 }
 
@@ -234,6 +235,31 @@ def service_date():
     return (datetime.now() - timedelta(hours=DAY_TURN_HOUR)).date()
 
 
+def cron_days(field):
+    """Python weekdays (Mon=0) from a cron day-of-week field such as "1-5" or "1,3,5"."""
+    out = set()
+    for part in str(field).split(","):
+        part = part.strip()
+        if part in ("*", ""):
+            return set(range(7))
+        a, _, b = part.partition("-")
+        for d in range(int(a), int(b or a) + 1):
+            out.add((d - 1) % 7)
+    return out or set(range(7))
+
+
+# The days the station runs (the morning scan's days, Monday to Friday by default). "Tomorrow" means
+# the next of these: on a Friday evening the next departure is Monday's first train.
+SERVICE_DAYS = cron_days(CFG["scan"]["days"])
+
+
+def next_service_date(base=None):
+    d = (base or service_date()) + timedelta(days=1)
+    while d.weekday() not in SERVICE_DAYS:
+        d += timedelta(days=1)
+    return d
+
+
 def wake_snoozed(conn):
     today = service_date().isoformat()
     conn.execute("UPDATE items SET status='open', snooze_until=NULL WHERE status='snoozed' "
@@ -301,10 +327,11 @@ def day_update(conn, p):
     if p.get("shutdown"):
         day["shutdown_at"] = now()
         log(conn, "day", "me", "shutdown", done=p.get("done", 0))
+        evening_start(conn)
     if p.get("reopen"):
         day["shutdown_at"] = None
     if "tomorrow" in p:
-        tmr = (service_date() + timedelta(days=1)).isoformat()
+        tmr = next_service_date().isoformat()
         set_meta(conn, "next_day", {"date": tmr, "picks": [str(k) for k in p["tomorrow"] if k][:3]})
     set_meta(conn, "day", day)
     conn.commit()
@@ -373,6 +400,9 @@ def board(conn, include_old=False):
     day_state(conn)
     meta = {r["k"]: json.loads(r["v"]) for r in conn.execute("SELECT * FROM meta")}
     meta["open_hour"] = open_hour()
+    meta["service_days"] = sorted((d + 1) % 7 for d in SERVICE_DAYS)  # JavaScript getDay numbers
+    meta["service_date"] = service_date().isoformat()
+    meta["next_service_date"] = next_service_date().isoformat()
     since = meta.get("last_ack") or (datetime.now().astimezone() - timedelta(days=1)).isoformat(timespec="seconds")
     return {"items": [row_to_item(r) for r in rows], "meta": meta, "now": now(),
             "changes": {"since": since, "events": changes_since(conn, since)}}
@@ -606,7 +636,8 @@ def user_patch(conn, key, p):
         if st == "snoozed":
             days = int(p.get("days", 1))
             base = service_date()
-            d = base + timedelta(days=days)
+            # "Tomorrow" is the next service day: on a Friday it lands on Monday, not on Saturday.
+            d = next_service_date(base) if days == 1 or p.get("until") == "next" else base + timedelta(days=days)
             if p.get("until") == "monday":
                 d = base + timedelta(days=(7 - base.weekday()) or 7)
             vals["snooze_until"] = d.isoformat()
@@ -1149,10 +1180,10 @@ def set_open_hour(h):
     return {"open_hour": h}
 
 
-def scan_status():
-    """The latest run of the morning scan job: running or how it ended."""
+def scan_status(job=None):
+    """The latest run of the morning scan job (or another one): running or how it ended."""
     snap = json.loads(scheduler("snapshot"))
-    runs = sorted((r for r in snap.get("runs", []) if r.get("jobId") == SCAN_JOB),
+    runs = sorted((r for r in snap.get("runs", []) if r.get("jobId") == (job or SCAN_JOB)),
                   key=lambda r: r.get("startedAt") or "", reverse=True)
     if not runs:
         return {"running": False}
@@ -1162,6 +1193,79 @@ def scan_status():
                  and x.get("durationMs")), None)
     return {"running": not r.get("finishedAt"), "id": r["id"], "status": r.get("outcome") or r.get("status"),
             "startedAt": r.get("startedAt"), "finishedAt": r.get("finishedAt"), "typicalS": round(took / 1000) if took else None}
+
+
+# The evening check: End service starts a short read-only agent run that looks for anything that cannot wait
+# until the next service day. It writes its verdict with `departures evening FILE` into meta `evening`
+# ({date, started_at, status, result, decided}). The cover shows the inspection while it runs, then the urgent
+# items for him to decide on, then "Closed for tonight".
+EVENING_JOB = CFG["scan"]["evening_job_id"] or (SCAN_JOB[:-len("-morning")] if SCAN_JOB.endswith("-morning") else SCAN_JOB) + "-evening"
+
+
+def evening_start(conn):
+    ev = {"date": service_date().isoformat(), "started_at": now(), "status": "running", "result": None, "decided": None}
+    try:
+        if not scan_status(EVENING_JOB).get("running"):
+            scheduler("job", "run", EVENING_JOB)
+    except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as e:
+        ev.update(status="unavailable", error=str(e)[:200])
+    set_meta(conn, "evening", ev)
+
+
+def evening_status(conn):
+    """Today's evening check, with the scheduler's word on whether its run is still going."""
+    ev = get_meta(conn, "evening")
+    if not ev or ev.get("date") != service_date().isoformat():
+        return None
+    if ev.get("status") == "running":
+        try:
+            st = scan_status(EVENING_JOB)
+        except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError):
+            st = {}
+        started = datetime.fromisoformat(ev["started_at"])
+        run_at = datetime.fromisoformat(st["startedAt"].replace("Z", "+00:00")) if st.get("startedAt") else None
+        if st.get("typicalS"):
+            ev["typicalS"] = st["typicalS"]
+        # A finished run of this evening without a verdict: it failed or forgot to write one. The cover moves on.
+        if run_at and run_at >= started - timedelta(seconds=30) and not st.get("running"):
+            ev.update(status="failed", error=f"the check ended without a verdict ({st.get('status') or 'unknown'})")
+            set_meta(conn, "evening", ev)
+            conn.commit()
+        elif (datetime.now(timezone.utc) - started).total_seconds() > 60 * (int(CFG["scan"]["evening_timeout_minutes"]) + 10):
+            ev.update(status="failed", error="the check took too long")
+            set_meta(conn, "evening", ev)
+            conn.commit()
+    return ev
+
+
+def evening_result(conn, res):
+    """The agent's verdict: a headline, a short report on the day and the items that cannot wait."""
+    ev = get_meta(conn, "evening") or {}
+    if ev.get("date") != service_date().isoformat():
+        ev = {"date": service_date().isoformat(), "started_at": now(), "decided": None}
+    urgent = []
+    for u in res.get("urgent") or []:
+        if isinstance(u, dict) and (u.get("key") or u.get("title")):
+            urgent.append({k: str(u[k])[:400] for k in ("key", "title", "why", "first_step", "url", "deadline", "estimate_min") if u.get(k) is not None})
+    ev.update(status="done", at=now(), result={"headline": str(res.get("headline") or "")[:200],
+                                                "report": str(res.get("report") or res.get("body") or "")[:800],
+                                                "urgent": urgent[:5]})
+    ev.pop("error", None)
+    set_meta(conn, "evening", ev)
+    log(conn, "day", "ai", "evening", urgent=len(urgent))
+    conn.commit()
+    return ev
+
+
+def evening_decide(conn, p):
+    ev = get_meta(conn, "evening") or {}
+    if ev.get("date") != service_date().isoformat():
+        raise ValueError("no evening check today")
+    ev["decided"] = str(p.get("decided") or "close")
+    log(conn, "day", "me", "evening-decided", decided=ev["decided"])
+    set_meta(conn, "evening", ev)
+    conn.commit()
+    return ev
 
 
 def scan_now():
@@ -1553,6 +1657,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"melodies": melodies()})
         if path.startswith("/melodies/"):
             return self.send_melody(unquote(path[len("/melodies/"):]))
+        if path == "/api/evening":
+            with db() as conn:
+                return self.send_json({"evening": evening_status(conn)})
         if path == "/api/announcements":
             with db() as conn:
                 return self.send_json({"announcements": announcements(conn)})
@@ -1625,6 +1732,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": True})
                 if path == "/api/day":
                     return self.send_json(day_update(conn, self.body()))
+                if path == "/api/evening":
+                    return self.send_json({"evening": evening_decide(conn, self.body())})
                 if path == "/api/session":
                     return self.send_json(session_action(conn, self.body()))
                 if path == "/api/items":
@@ -1694,13 +1803,25 @@ def scan_job():
     }
 
 
+def evening_job():
+    """The evening check: the same read-only access as the morning scan, run only on demand (End service)."""
+    job = scan_job()
+    tools = [t for t in job["allowedTools"] if not t.startswith("Bash(departures note")] + ["Bash(departures evening:*)"]
+    return {**job, "id": EVENING_JOB, "name": "Departures evening check", "enabled": False,
+            "timeoutMinutes": int(CFG["scan"]["evening_timeout_minutes"]), "allowedTools": tools,
+            "prompt": f"Read {APP_DIR / 'agent/evening.md'} and follow it exactly. Run `departures config` first for your settings. "
+                      "The owner just ended service for the day. Read-only everywhere except the board."}
+
+
 def public_config():
     """The settings an agent needs, with every path expanded."""
     return {"owner": CFG["owner"], "inbox": str(STATE_DIR / "inbox"), "state_dir": str(STATE_DIR),
             "people": xp(CFG["paths"]["people"]), "daily_notes": xp(CFG["paths"]["daily_notes"]),
             "repo_roots": [xp(r) for r in CFG["paths"]["repo_roots"]],
             "github": CFG["github"], "jira": {"site": CFG["jira"]["site"], "projects": CFG["jira"]["projects"]},
-            "scan_job": SCAN_JOB, "config_file": str(config_path())}
+            "scan_job": SCAN_JOB, "evening_job": EVENING_JOB, "config_file": str(config_path()),
+            "service_date": service_date().isoformat(), "next_service_date": next_service_date().isoformat(),
+            "service_days": CFG["scan"]["days"]}
 
 
 def main(argv):
@@ -1716,7 +1837,11 @@ def main(argv):
     elif cmd == "config":
         print(json.dumps(public_config(), indent=1, ensure_ascii=False))
     elif cmd == "job":
-        print(json.dumps(scan_job(), indent=2, ensure_ascii=False))
+        print(json.dumps(evening_job() if "--evening" in argv else scan_job(), indent=2, ensure_ascii=False))
+    elif cmd == "evening":
+        with db() as conn:
+            ev = evening_result(conn, json.load(open(argv[2]) if len(argv) > 2 else sys.stdin))
+        print(f"evening verdict saved: {len(ev['result']['urgent'])} urgent")
     elif cmd == "export":
         with db() as conn:
             b = board(conn, include_old="--all" in argv)

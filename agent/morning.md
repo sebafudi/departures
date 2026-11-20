@@ -51,7 +51,9 @@ wrote in `why`, steps and ask messages. Never write or change notes.
 A `discarded` item is one they threw away for good. The board keeps it discarded whatever you send
 for its key; never re-add the same work under another key or mention it in the note.
 `meta.day` is the day they shaped: `picks` (up to 3 keys chosen for today, in order) and
-`shutdown_at`. `meta.next_day.picks` is the first thing they chose at last night's shutdown. Put those
+`shutdown_at`. `meta.next_day.picks` is the first thing they chose at last night's shutdown. `meta.evening` is
+the evening check from that shutdown: its `result.report` says how the day ended, and `result.urgent`
+items they left for today should come early in `start_order`. Put those
 keys first in `start_order`, in that order, unless one is closed at the source. Notes with action
 `parked` say where they stopped; write the next step from there, do not restart the item.
 `focus` events in the change log are minutes spent in a focus session on an item.

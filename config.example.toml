@@ -46,6 +46,8 @@ timezone = "Europe/Berlin"
 open_hour = 8                        # "Station opens at" default and the scan's hour
 days = "1-5"                         # cron day-of-week field
 timeout_minutes = 40
+evening_job_id = ""                  # evening check job; empty: the job id with -evening
+evening_timeout_minutes = 15
 extra_dirs = []                      # more folders the scan may read
 extra_tools = [                      # more Claude tool rules the scan may use, for example read-only chat tools
   # "mcp__claude_ai_Slack__slack_search_public",

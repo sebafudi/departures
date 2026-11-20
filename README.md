@@ -77,6 +77,10 @@ to a scheduler CLI (`[scan] scheduler`, default `scheduler`) with `job show|patc
 prompt, allowed tools, folders); apply it with your scheduler (`scheduler job apply FILE`) or adapt
 it for cron. Without a scheduler the board still works; it opens at `open_hour`.
 
+The evening check is a second job, `departures job --evening` (id `[scan] evening_job_id`, by default the
+scan's id with `-evening`). It has no schedule of its own (`enabled: false`): End service runs it. It
+writes its verdict with `departures evening FILE` into meta `evening`, and the next morning scan reads it.
+
 **Refresh** (top right) runs the morning scan now. While it runs, an **Engineering works** screen
 covers the board: when it started, how long it has run, when the board should be back (from the last
 good run) and what the scan checks. "Go to the board" (or Esc) dismisses it; the brain dump stays
@@ -115,11 +119,20 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   (`/api/done?before=<done_at>`). "Show cancelled" lists discarded items, with Restore.
 - **End service** (top right): what arrived today, where each loose end goes (keep, tomorrow, next week)
   with a "where I stopped" note, a reminder to empty your head into the brain dump, and the first
-  departure for tomorrow. Then a full-screen station cover sits over the board (the board itself is
-  unchanged): "Closed for tonight" with the station clock, the next departure and how long until it.
+  departure for tomorrow. "Tomorrow" is the next service day (`[scan] days`): on a Friday it is Monday,
+  for snoozes and the first departure alike.
+  Then the **final inspection** runs: an evening agent check (`agent/evening.md`, scheduler job
+  `departures job --evening`) looks for anything that cannot wait until the next service day. While it
+  runs, a "Last train inspection" screen shows a lantern walking the track ("Close without waiting"
+  skips it). If it finds something, "Signal at danger: Hold the last train?" lists it with its first step:
+  "Board it now" reopens the board on that item, "Monday is fine" (or "Tomorrow") snoozes it, or close
+  anyway. Otherwise the station closes by itself and the cover shows the inspector's report.
+  The cover sits over the board (the board itself is
+  unchanged): "Closed for tonight" (or "for the weekend") with the station clock, the next departure and how long until it.
   "Reopen and refresh" opens the board again and runs the scan.
   On a new day the cover stays up until the station opens (`open_hour`, 08:00 by default, set in the cog menu or under "Staff only":
-  6 to 10): "Early train", or "No night trains" before 04:00. "Open the station" lets you in and runs
+  6 to 10): "Early train", or "No night trains" before 04:00. On a day without service it says "No weekend service" with "Open the station anyway".
+  "Open the station" lets you in and runs
   the morning scan if it has not run today. "Staff only" (a hazard-striped maintenance sign in the top right corner) also
   has Inspection, the way in without refreshing: the normal board opens and the header's End service
   button turns into a hazard-striped "End inspection" (a reload closes the station again). The brain dump stays
@@ -197,7 +210,8 @@ departures add "title"       # quick capture
 departures show KEY [--json] # one item as compact text for an agent (--json adds its history)
 departures step KEY tick N   # a T3 thread ticks a step (also add TEXT, edit N TEXT, drop N); never closes the item
 departures config            # effective settings
-departures job               # scheduler job JSON for the morning scan
+departures job [--evening]    # scheduler job JSON for the morning scan (or the evening check)
+departures evening FILE      # agent writes the evening verdict: report and urgent items
 ```
 
 Data: `<state_dir>/board.db` (SQLite). Agent inbox: `<state_dir>/inbox/`.
