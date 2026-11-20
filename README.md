@@ -47,6 +47,19 @@ as `DEPARTURES_<SECTION>_<KEY>`, lists comma separated: `DEPARTURES_SERVER_PORT=
 | `[paths]` | Repo roots for the local branch scan, the daily notes pattern, your people notes. |
 | `[t3]` | T3 Code project folders, the `t3` binary and the models offered for new threads. |
 | `[scan]` | The scheduler job id, model, timezone, opening hour, days, timeout and extra tools for the morning scan. |
+| `[sound]` | Folder of departure melodies for the end-of-focus sound (`~/.local/share/departures/melodies`). |
+
+The end-of-focus sound is a soft synth chime or a random Tokyo station departure melody, picked in the
+cog menu with its volume (kept per browser). The melodies are copyrighted, so the repo ships none: put any
+`.mp3`, `.ogg`, `.opus`, `.m4a` or `.wav` files in the `[sound]` folder. One way is this
+[SoundCloud set](https://soundcloud.com/user-188398066/sets/tokyo-train-station-departure-sounds):
+
+```sh
+cd ~/.local/share/departures/melodies
+uvx yt-dlp -x -o "%(title)s.%(ext)s" https://soundcloud.com/user-188398066/sets/tokyo-train-station-departure-sounds
+```
+
+With an empty folder the Tokyo choice falls back to the chime.
 
 `departures config` prints the effective settings. The GitHub features use the signed-in `gh` CLI,
 live Jira status uses the signed-in Atlassian CLI (`acli`), and "Start T3 thread" uses
@@ -81,7 +94,7 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   (closed for you, new, moved along, back on the board, re-sorted, you finished N) and its notes. A chip
   opens its list below the chips; Got it hides the announcement until the next scan. Every announcement is kept
   (table `announcements`, `/api/announcements`): the cog in the header opens a menu with **Announcements**
-  (each scan's card with what changed before it), the chime, the time the station opens and the classic board. A welcome back after 3+ days away.
+  (each scan's card with what changed before it), the end-of-focus sound (chime or Tokyo melody, volume), the time the station opens and the classic board. A welcome back after 3+ days away.
 - **Plan today**: pick up to 3 items (or take the suggestion). They board first, in that order. Stored
   in meta `day`; any row can also be picked, unpicked, or boarded now ("Do this now").
 - **Focus session**: one tap on a length in the timer panel (10, 15, 25, 45 or 60 min) starts focus on
@@ -90,7 +103,7 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   one tap too (5, 10, 15, 20 or 30 min). A running session can take +5, +10 or +15 min. Full screen shows
   the station clock with the minutes left as a yellow band (green on a break), the next step with
   "Step done", pause and stop. The tab title and
-  favicon count down too. At the end: a soft chime (can be turned off) and a check-in: done, 10 more
+  favicon count down too. At the end: a soft chime or a random Tokyo departure melody (can be turned off) and a check-in: done, 10 more
   minutes, a 5 minute break, or park it with a note on where you stopped. Sessions are shared by every
   device (meta `session`) and the minutes are logged as `focus` events.
 - **What fits right now?**: filter by time I have (5, 15, 30 min, 1 h: shows what fits in it) and energy

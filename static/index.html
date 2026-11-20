@@ -255,6 +255,9 @@ button.mi:hover, a.mi:hover { background: var(--navy-800); }
 .mi-set { cursor: default; }
 .mi-set .seg { grid-column: 2 / -1; margin-top: 10px; }
 .mi-set .seg button { min-height: 34px; font-size: 13px; }
+.mi-set .vol { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--dim); font-size: 13px; }
+.mi-set .vol input { flex: 1; min-width: 0; accent-color: var(--yellow); }
+.mi-set .vol .btn { flex: none; }
 .mi-quiet { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 12px; }
 .mi-quiet > .i { color: var(--dim); }
 .staff-in .mhint { color: var(--dim); font-size: 12px; line-height: 1.35; }
@@ -671,7 +674,8 @@ S.mode = ({ start: 'today', break: 'today', all: 'matrix' })[LS.get('view', 'tod
 if (!['today', 'matrix', 'done'].includes(S.mode)) S.mode = 'today';
 const savedFilter = LS.get('filter', null);
 if (savedFilter && savedFilter.date === new Date().toDateString()) S.filter = savedFilter.f;
-const sound = { on: LS.get('sound', true) };
+// End-of-time sound: a synth chime or a random Tokyo departure melody (files served from the [sound] folder).
+const sound = { on: LS.get('sound', true), kind: LS.get('sound-kind', 'chime'), vol: LS.get('sound-vol', 0.6), list: null, last: null, el: null };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 const $ = s => document.querySelector(s);
@@ -1115,7 +1119,11 @@ function menuHtml() {
     <div class="mh caps">Board</div>
     <button class="mi" role="menuitem" data-act="news-open">${ic('train')}<span class="mt">Announcements<small>${last}</small></span>${ic('chev')}</button>
     <div class="mh caps">Settings</div>
-    <button class="mi" role="menuitemcheckbox" aria-checked="${sound.on}" data-act="sound">${ic(sound.on ? 'sound' : 'mute')}<span class="mt">Chime when time is up<small>A soft chime at the end of a focus or break</small></span><span class="switch" aria-hidden="true" aria-pressed="${sound.on}"><span class="track"></span></span></button>
+    <button class="mi" role="menuitemcheckbox" aria-checked="${sound.on}" data-act="sound">${ic(sound.on ? 'sound' : 'mute')}<span class="mt">Sound when time is up<small>${sound.kind === 'tokyo' ? 'A random Tokyo station departure melody' : 'A soft chime'} at the end of a focus or break</small></span><span class="switch" aria-hidden="true" aria-pressed="${sound.on}"><span class="track"></span></span></button>
+    ${sound.on ? `<div class="mi mi-set"><span></span><span class="mt">Which sound</span>
+      <div class="seg" role="group" aria-label="Which sound">${[['chime', 'Chime'], ['tokyo', 'Tokyo melody']].map(([v, l]) =>
+        `<button data-act="sound-kind" data-v="${v}" aria-pressed="${sound.kind === v}">${l}</button>`).join('')}</div>
+      <label class="vol">Volume <input type="range" id="soundVol" min="0" max="1" step="0.05" value="${sound.vol}" aria-label="Volume"><button class="btn sm ghost" data-act="sound-test">Play</button></label></div>` : ''}
     <div class="mi mi-set">${ic('clock')}<span class="mt">Station opens at<small>The cover lifts and the morning scan runs then, Monday to Friday.</small></span>
       <div class="seg" role="group" aria-label="Station opens at">${[6, 7, 8, 9, 10].map(h =>
         `<button data-act="first-train" data-v="${h}" aria-pressed="${firstTrain() === h}">${pad(h)}:00</button>`).join('')}</div></div>
@@ -1485,7 +1493,7 @@ function renderFocus() {
   const nextN = i ? i.steps.findIndex(s => !s.done) : -1;
   const back = boarding();
   el.innerHTML = `<div class="bar"><span class="brand">Departures</span><span class="caps">${brk ? 'Break' : 'Focus session'} · ${fmtMin(Math.max(1, Math.round(ses.planned_s / 60)))}</span><div class="spacer"></div>
-      <button class="btn sm ghost" data-act="sound" aria-pressed="${sound.on}" title="Chime when time is up">${ic(sound.on ? 'sound' : 'mute')}${sound.on ? 'Chime on' : 'Chime off'}</button>
+      <button class="btn sm ghost" data-act="sound" aria-pressed="${sound.on}" title="Sound when time is up">${ic(sound.on ? 'sound' : 'mute')}${sound.on ? (sound.kind === 'tokyo' ? 'Melody on' : 'Chime on') : 'Sound off'}</button>
       <button class="btn sm" data-act="focus-min">${ic('min')}Minimize <kbd>Esc</kbd></button></div>
     <div class="clockwrap"><svg viewBox="0 0 300 300" class="stationclock" role="img" aria-label="Station clock"></svg>
       <div class="readout ${ses.paused ? 'paused' : ''}" data-readout>${mmss(ses.left)}<small>${ses.paused ? 'paused' : 'left'}</small></div></div>
@@ -1646,14 +1654,30 @@ function favicon(ses) {
   g.fillStyle = '#f4f8fc'; g.beginPath(); g.arc(16, 16, 3, 0, 7); g.fill();
   link.href = c.toDataURL();
 }
-function chime() {
-  if (!sound.on) return;
+function chime(test) {
+  if (!sound.on && !test) return;
+  if (sound.kind === 'tokyo') return melody();
+  synthChime();
+}
+async function melody() {
+  try {
+    if (!sound.list) sound.list = (await api('/api/melodies')).melodies;
+  } catch (e) { sound.list = null; }
+  const pool = (sound.list || []).filter(n => n !== sound.last || sound.list.length === 1);
+  if (!pool.length) return synthChime();
+  const name = sound.last = pool[Math.floor(Math.random() * pool.length)];
+  if (sound.el) sound.el.pause();
+  const a = sound.el = new Audio('/melodies/' + encodeURIComponent(name));
+  a.volume = sound.vol;
+  a.play().catch(() => synthChime());
+}
+function synthChime() {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     [[660, 0], [880, .28]].forEach(([f, t]) => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
-      g.gain.setValueAtTime(0, ac.currentTime + t); g.gain.linearRampToValueAtTime(.18, ac.currentTime + t + .03);
+      g.gain.setValueAtTime(0, ac.currentTime + t); g.gain.linearRampToValueAtTime(Math.max(.3 * sound.vol, .0011), ac.currentTime + t + .03);
       g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + 1.1);
       o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 1.2);
     });
@@ -1791,6 +1815,8 @@ const ACTIONS = {
   'checkin-more': () => sessionAct({ action: 'extend', minutes: 10 }),
   'checkin-break': async () => { await sessionAct({ action: 'start', minutes: 5, kind: 'break' }); S.focusOpen = true; render(); },
   sound: () => { sound.on = !sound.on; LS.set('sound', sound.on); render(); if (!$('#menu').hidden) toggleMenu(true); },
+  'sound-kind': d => { sound.kind = d.v; LS.set('sound-kind', d.v); render(); if (!$('#menu').hidden) toggleMenu(true); chime(true); },
+  'sound-test': () => chime(true),
   filter: d => { const v = d.dim === 'time' ? +d.v : d.v; S.filter[d.dim] = S.filter[d.dim] === v ? null : v; saveFilter(); render(); },
   'filter-clear': () => { S.filter = { time: null, energy: null }; saveFilter(); render(); },
   preset: d => { const [, , t, e] = PRESETS.find(p => p[0] === d.v);
@@ -1849,6 +1875,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => {
   if (e.target.dataset.park) S.shut.notes[e.target.dataset.park] = e.target.value;
   if (e.target.id === 'focusNote') S.focusNote[e.target.form.dataset.key] = e.target.value;
+  if (e.target.id === 'soundVol') { sound.vol = +e.target.value; LS.set('sound-vol', sound.vol); if (sound.el) sound.el.volume = sound.vol; }
 });
 document.addEventListener('submit', async e => {
   if (e.target.id === 'focusNoteForm') {

@@ -50,3 +50,6 @@ extra_dirs = []                      # more folders the scan may read
 extra_tools = [                      # more Claude tool rules the scan may use, for example read-only chat tools
   # "mcp__claude_ai_Slack__slack_search_public",
 ]
+
+[sound]
+melodies = "~/.local/share/departures/melodies"   # audio files for the "Tokyo melody" sound; one plays at random

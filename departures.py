@@ -55,6 +55,7 @@ DEFAULTS = {
     "scan": {"job_id": "departures-morning", "scheduler": "scheduler", "model": "claude-sonnet-5-5",
              "timezone": "UTC", "open_hour": 8, "days": "1-5", "timeout_minutes": 40,
              "extra_dirs": [], "extra_tools": []},
+    "sound": {"melodies": "~/.local/share/departures/melodies"},
 }
 
 
@@ -726,6 +727,20 @@ def local_scan(roots, days=30):
 QNAME = {"do": "Do now", "plan": "Plan", "quick": "Quick", "later": "Later"}
 
 
+# Departure melodies for the end-of-focus sound: any audio files in this folder, one picked at random.
+# Never in the repo (station melodies are copyrighted); see README for one way to fill it.
+MELODIES = Path(xp(CFG["sound"]["melodies"]))
+AUDIO = {".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4",
+         ".wav": "audio/wav", ".webm": "audio/webm"}
+
+
+def melodies():
+    try:
+        return sorted(f.name for f in MELODIES.iterdir() if f.is_file() and f.suffix.lower() in AUDIO)
+    except OSError:
+        return []
+
+
 JIRA = CFG["jira"]["site"].rstrip("/") + "/browse/" if CFG["jira"]["site"] else ""
 
 
@@ -1387,6 +1402,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/jira":
             keys = (parse_qs(urlparse(self.path).query).get("keys") or [""])[0].split(",")
             return self.send_json(jira_status([k for k in keys if k]))
+        if path == "/api/melodies":
+            return self.send_json({"melodies": melodies()})
+        if path.startswith("/melodies/"):
+            return self.send_melody(unquote(path[len("/melodies/"):]))
         if path == "/api/announcements":
             with db() as conn:
                 return self.send_json({"announcements": announcements(conn)})
@@ -1429,6 +1448,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "max-age=604800" if f.suffix == ".woff2" else "no-cache")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_melody(self, name):
+        f = MELODIES / name
+        if "/" in name or f.suffix.lower() not in AUDIO or not f.is_file():
+            return self.send_json({"error": "not found"}, 404)
+        data = f.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", AUDIO[f.suffix.lower()])
+        self.send_header("Cache-Control", "max-age=604800")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
