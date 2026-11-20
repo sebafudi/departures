@@ -1630,11 +1630,15 @@ function tick() {
   drawClocks();
   const ses = sesState();
   document.querySelectorAll('[data-readout]').forEach(r => { r.firstChild.textContent = mmss(ses ? ses.left : 0); });
+  armChime(ses);
   if (ses) {
     const label = ses.kind === 'break' ? 'Break' : ses.item?.title || 'Special service';
     document.title = `${ses.left > 0 ? mmss(ses.left) : 'Time is up'} · ${label}`;
     if (ses.left <= 0 && !ses.paused && S.chimed !== ses.started_at) {
-      S.chimed = ses.started_at; chime(); S.focusOpen = true; render();
+      S.chimed = ses.started_at;
+      const a = audio.armed, played = a && a.key === ses.started_at && audio.ac.currentTime >= a.at;
+      if (played) audio.armed = null; else { disarmChime(); chime(); } // a played chime may still be ringing
+      S.focusOpen = true; render();
     }
     if (now.getSeconds() % 15 === 0) favicon(ses);
   } else if (document.title !== 'Departures') { document.title = 'Departures'; favicon(null); }
@@ -1655,34 +1659,118 @@ function favicon(ses) {
   g.fillStyle = '#f4f8fc'; g.beginPath(); g.arc(16, 16, 3, 0, 7); g.fill();
   link.href = c.toDataURL();
 }
+/* ---------- end-of-time sound ----------
+   Background tabs throttle timers (Chrome: once a minute after 5 min hidden) and can freeze or
+   discard the page, so a sound fired from tick() comes late or never. Instead the sound is
+   scheduled ahead on the audio clock, which runs on its own thread, and while it is armed a
+   near-silent DC signal keeps the tab "playing audio" so the browser does not freeze it.
+   chime() is the immediate path: tests, and the fallback when the armed sound did not play. */
+const audio = { ac: null, keep: null, armed: null, buffers: new Map() };
+function audioCtx() {
+  if (!audio.ac) { try { audio.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (audio.ac.state === 'suspended') audio.ac.resume().catch(() => {});
+  return audio.ac;
+}
+// Autoplay rules need a user gesture before the context may run; any click or key unlocks it.
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => audioCtx(), { capture: true, passive: true }));
 function chime(test) {
   if (!sound.on && !test) return;
   if (sound.kind === 'tokyo') return melody();
   synthChime();
 }
+async function melodyList() {
+  try { if (!sound.list) sound.list = (await api('/api/melodies')).melodies; } catch (e) { sound.list = null; }
+  return sound.list || [];
+}
+async function pickMelody() {
+  const list = await melodyList();
+  const pool = list.filter(n => n !== sound.last || list.length === 1);
+  return pool.length ? (sound.last = pool[Math.floor(Math.random() * pool.length)]) : null;
+}
 async function melody() {
-  try {
-    if (!sound.list) sound.list = (await api('/api/melodies')).melodies;
-  } catch (e) { sound.list = null; }
-  const pool = (sound.list || []).filter(n => n !== sound.last || sound.list.length === 1);
-  if (!pool.length) return synthChime();
-  const name = sound.last = pool[Math.floor(Math.random() * pool.length)];
+  const name = await pickMelody();
+  if (!name) return synthChime();
   if (sound.el) sound.el.pause();
   const a = sound.el = new Audio('/melodies/' + encodeURIComponent(name));
   a.volume = sound.vol;
   a.play().catch(() => synthChime());
 }
+function synthNotes(ac, at) {
+  const nodes = [];
+  [[660, 0], [880, .28]].forEach(([f, t]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(0, at + t); g.gain.linearRampToValueAtTime(Math.max(.3 * sound.vol, .0011), at + t + .03);
+    g.gain.exponentialRampToValueAtTime(.001, at + t + 1.1);
+    o.start(at + t); o.stop(at + t + 1.2);
+    nodes.push(o);
+  });
+  return nodes;
+}
 function synthChime() {
+  const ac = audioCtx();
+  if (ac) try { synthNotes(ac, ac.currentTime); } catch (e) {}
+}
+async function melodyBuffer(ac, name) {
+  if (!audio.buffers.has(name)) {
+    const res = await fetch('/melodies/' + encodeURIComponent(name));
+    if (!res.ok) throw new Error(res.status);
+    audio.buffers.set(name, await ac.decodeAudioData(await res.arrayBuffer()));
+  }
+  return audio.buffers.get(name);
+}
+// Arms a melody in place of the synth notes once it is fetched and decoded; keeps the synth if that fails.
+async function armMelody(ac, armed) {
   try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    [[660, 0], [880, .28]].forEach(([f, t]) => {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
-      g.gain.setValueAtTime(0, ac.currentTime + t); g.gain.linearRampToValueAtTime(Math.max(.3 * sound.vol, .0011), ac.currentTime + t + .03);
-      g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + 1.1);
-      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 1.2);
-    });
+    const name = await pickMelody();
+    if (!name) return;
+    const buf = await melodyBuffer(ac, name);
+    if (audio.armed !== armed || ac.currentTime >= armed.at - .05) return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf; g.gain.value = sound.vol; src.connect(g); g.connect(ac.destination);
+    src.start(armed.at);
+    armed.nodes.forEach(o => { try { o.stop(); } catch (e) {} });
+    armed.nodes = [src];
   } catch (e) {}
+}
+function keepAwake(on) {
+  const ac = audio.ac;
+  if (on && !audio.keep && ac) {
+    try {
+      const c = ac.createConstantSource(), g = ac.createGain();
+      c.offset.value = .002; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + .5);
+      c.connect(g); g.connect(ac.destination); c.start();
+      audio.keep = { c, g };
+    } catch (e) {}
+  } else if (!on && audio.keep) {
+    const { c, g } = audio.keep; audio.keep = null;
+    try { g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + .3); c.stop(ac.currentTime + .35); } catch (e) {}
+  }
+}
+function disarmChime() {
+  if (!audio.armed) return;
+  audio.armed.nodes.forEach(o => { try { o.stop(); } catch (e) {} });
+  audio.armed = null;
+}
+// Called every tick: keeps one sound scheduled at the session's end, rescheduling on pause, extend,
+// stop, or a change of sound or volume.
+function armChime(ses) {
+  const live = sound.on && ses && !ses.paused && ses.left > 0;
+  if (!live) {
+    if (audio.armed && !(ses && ses.started_at === audio.armed.key && ses.left <= 0)) disarmChime();
+    keepAwake(false); return;
+  }
+  const ac = audioCtx();
+  if (!ac || ac.state !== 'running') return;
+  const endsAt = Date.now() + ses.left * 1000, a = audio.armed;
+  if (a && a.key === ses.started_at && a.kind === sound.kind && a.vol === sound.vol && Math.abs(a.endsAt - endsAt) < 1500) { keepAwake(true); return; }
+  disarmChime();
+  const at = ac.currentTime + ses.left;
+  try {
+    const armed = audio.armed = { key: ses.started_at, kind: sound.kind, vol: sound.vol, endsAt, at, nodes: synthNotes(ac, at) };
+    if (sound.kind === 'tokyo') armMelody(ac, armed);
+  } catch (e) {}
+  keepAwake(true);
 }
 
 /* ---------- render ---------- */
