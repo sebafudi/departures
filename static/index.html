@@ -680,7 +680,7 @@ dialog .acts { margin-top: 16px; }
 const S = {
   items: [], meta: {}, changes: { events: [] }, t3Models: [], mode: 'today', open: new Set(),
   filter: { time: null, energy: null }, planning: false, planPicks: [], peek: false,
-  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false }, parkText: '', annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
+  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false }, parkText: '', parkOpen: false, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
 };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('fb-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -863,7 +863,7 @@ async function setDay(body) {
 }
 async function sessionAct(body) {
   const out = await api('/api/session', { method: 'POST', body });
-  S.meta.session = out.session; S.checkin = false; S.parkText = ''; render(); tick();
+  S.meta.session = out.session; S.checkin = false; S.parkText = ''; S.parkOpen = false; render(); tick();
 }
 const byKey = k => S.items.find(i => i.key === k);
 const openItems = () => S.items.filter(i => i.status === 'open');
@@ -1313,6 +1313,7 @@ function clockPanel() {
       <div class="clockwrap"><svg viewBox="0 0 300 300" class="stationclock" role="img" aria-label="Station clock with ${Math.ceil(ses.left / 60)} minutes left"></svg>
       <div class="readout ${ses.paused ? 'paused' : ''}" data-readout>${mmss(ses.left)}<small>left</small></div><div class="ses-task">${esc(label)}</div></div>
       <div class="row-btns">${ses.paused ? `<button class="btn" data-act="resume">${ic('play')}Resume</button>` : `<button class="btn" data-act="pause">${ic('pause')}Pause</button>`}
+        ${ses.kind === 'focus' ? `<button class="btn ghost" data-act="park-open" title="Stop here and note where you stopped">${ic('flag')}Park it</button>` : ''}
         <button class="btn primary" data-act="focus-open">${ic('expand')}Full screen</button></div>
       <span class="lbl">Add time</span><div class="tiles t3" role="group" aria-label="Add time">${[5, 10, 15].map(m =>
         `<button class="tile" data-act="extend" data-v="${m}"><b>+${m}</b><small>min</small></button>`).join('')}</div></section>`;
@@ -1528,7 +1529,9 @@ function renderFocus() {
         <button class="btn" data-act="extend">${ic('plus')}5 min</button>
         ${!brk && i ? `<button class="btn go" data-act="done" data-key="${esc(i.key)}">${ic('check')}Done with it</button>` : ''}
         ${!brk && i && i.t3 ? `<button class="btn ghost" data-act="t3" data-key="${esc(i.key)}">Start T3 thread</button>` : ''}
-        <button class="btn ghost" data-act="stop">${ic('stop')}${brk ? 'End break' : 'Stop session'}</button></div>`}
+        ${!brk && !S.parkOpen ? `<button class="btn ghost" data-act="park-open" title="Stop here and note where you stopped">${ic('flag')}Park it</button>` : ''}
+        <button class="btn ghost" data-act="stop">${ic('stop')}${brk ? 'End break' : 'Stop session'}</button></div>
+        ${!brk && S.parkOpen ? parkFormHtml(true) : ''}`}
       ${!brk && !ended && i && i.steps.length ? `<details class="fmore" data-fold="steps"${S.focusFold.steps ? ' open' : ''}>
         <summary><span class="caps">Calling at · ${i.steps.filter(s => s.done).length} of ${i.steps.length} done</span></summary>${stepsHtml(i)}</details>` : ''}
       ${!brk && !ended && i ? focusNotesHtml(i) : ''}
@@ -1566,7 +1569,12 @@ function checkinHtml(ses) {
     <div class="acts"><button class="btn go" data-act="checkin-done">${ic('check')}It is done</button>
       <button class="btn primary" data-act="checkin-more">${ic('plus')}10 more minutes</button>
       <button class="btn" data-act="checkin-break">${ic('moon')}5 min break</button></div>
-    <form class="noteform" id="parkform" style="margin-top:14px"><label class="sr" for="parkInput">Where you stopped</label><input class="field" id="parkInput" placeholder="Park it: where I stopped, so I can pick it up later" autocomplete="off"><button class="btn sm">Park it</button></form></div>`;
+    ${parkFormHtml(false)}</div>`;
+}
+// Park it: a note on where you stopped goes on the task, and the session stops as parked. Offered when
+// time is up, and on demand while a focus session runs (with a way back out).
+function parkFormHtml(cancel) {
+  return `<form class="noteform" id="parkform" style="margin-top:14px"><label class="sr" for="parkInput">Where you stopped</label><input class="field" id="parkInput" placeholder="Park it: where I stopped, so I can pick it up later" autocomplete="off"><button class="btn sm" type="submit">Park it</button>${cancel ? '<button class="btn sm ghost" type="button" data-act="park-cancel">Cancel</button>' : ''}</form>`;
 }
 
 /* ---------- station clock ---------- */
@@ -1920,6 +1928,8 @@ const ACTIONS = {
   'break-start': async d => { await sessionAct({ action: 'start', minutes: +d.v || 5, kind: 'break' }); S.focusOpen = true; render(); },
   'focus-open': () => { S.focusOpen = true; render(); },
   'focus-min': () => { S.focusOpen = false; render(); },
+  'park-open': () => { S.parkOpen = true; S.focusOpen = true; render(); $('#parkInput')?.focus(); },
+  'park-cancel': () => { S.parkOpen = false; S.parkText = ''; render(); },
   pause: () => sessionAct({ action: 'pause' }),
   resume: () => sessionAct({ action: 'resume' }),
   extend: d => sessionAct({ action: 'extend', minutes: +d.v || 5 }),
@@ -1980,6 +1990,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#works').hidden) { hideWorks(); return; }
   if (e.key === 'Escape' && $('#night .staff[open]')) { closeStaff(); return; }
   if (e.key === 'Escape' && e.target.id === 'focusNote') { e.target.blur(); return; }
+  if (e.key === 'Escape' && e.target.id === 'parkInput' && S.parkOpen) { S.parkOpen = false; S.parkText = ''; render(); return; }
   if (e.key === 'Escape' && S.focusOpen) { S.focusOpen = false; render(); return; }
   if (e.key === '/' && !busy() && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#captureInput').focus(); }
 });
@@ -2023,7 +2034,7 @@ document.addEventListener('submit', async e => {
       const b = $('#parkform button'); if (b) { b.disabled = false; b.textContent = 'Park it'; }
       toast('Could not park it: ' + err.message); return;
     }
-    S.parkText = ''; S.focusOpen = false; render();
+    S.parkText = ''; S.parkOpen = false; S.focusOpen = false; render();
     toast(text ? 'Parked, with your note on the task.' : 'Parked. It will be here.');
     return;
   }

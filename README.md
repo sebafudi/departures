@@ -102,7 +102,7 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   the boarding row's Start focus has the lengths attached: tapping a number only sets the length (remembered), the button starts. A break is
   one tap too (5, 10, 15, 20 or 30 min). A running session can take +5, +10 or +15 min. Full screen shows
   the station clock with the minutes left as a yellow band (green on a break), the next step with
-  "Step done", pause and stop. The tab title and
+  "Step done", pause, stop and "Park it" (also in the board's timer panel): a box for where you stopped, which goes on the task as a note and stops the session as parked. Cancel or Esc closes the box and keeps the session running. The tab title and
   favicon count down too. At the end: a soft chime or a random Tokyo departure melody (can be turned off) and a check-in: done, 10 more
   minutes, a 5 minute break, or park it with a note on where you stopped. Sessions are shared by every
   device (meta `session`) and the minutes are logged as `focus` events.
