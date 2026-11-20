@@ -682,7 +682,7 @@ dialog .acts { margin-top: 16px; }
 const S = {
   items: [], meta: {}, changes: { events: [] }, t3Models: [], mode: 'today', open: new Set(),
   filter: { time: null, energy: null }, planning: false, planPicks: [], peek: false,
-  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false, msgs: true }, parkText: '', parkOpen: false, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
+  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false, msgs: false }, parkText: '', parkOpen: false, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
 };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('fb-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
