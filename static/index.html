@@ -672,6 +672,7 @@ const LS = {
 };
 S.mode = ({ start: 'today', break: 'today', all: 'matrix' })[LS.get('view', 'today')] || LS.get('view', 'today');
 if (!['today', 'matrix', 'done'].includes(S.mode)) S.mode = 'today';
+S.chimed = LS.get('chimed', null);
 const savedFilter = LS.get('filter', null);
 if (savedFilter && savedFilter.date === new Date().toDateString()) S.filter = savedFilter.f;
 // End-of-time sound: a synth chime or a random Tokyo departure melody (files served from the [sound] folder).
@@ -1635,7 +1636,7 @@ function tick() {
     const label = ses.kind === 'break' ? 'Break' : ses.item?.title || 'Special service';
     document.title = `${ses.left > 0 ? mmss(ses.left) : 'Time is up'} · ${label}`;
     if (ses.left <= 0 && !ses.paused && S.chimed !== ses.started_at) {
-      S.chimed = ses.started_at;
+      S.chimed = ses.started_at; LS.set('chimed', S.chimed); // a refresh must not chime again
       const a = audio.armed, played = a && a.key === ses.started_at && audio.ac.currentTime >= a.at;
       if (played) audio.armed = null; else { disarmChime(); chime(); } // a played chime may still be ringing
       S.focusOpen = true; render();
@@ -1707,9 +1708,12 @@ function synthNotes(ac, at) {
   });
   return nodes;
 }
+// Plays only when it can play now: a context still waiting for a gesture would queue the notes and
+// play them on the next click, long after time was up.
 function synthChime() {
   const ac = audioCtx();
-  if (ac) try { synthNotes(ac, ac.currentTime); } catch (e) {}
+  if (!ac || (ac.state !== 'running' && !navigator.userActivation?.isActive)) return;
+  try { synthNotes(ac, ac.currentTime); } catch (e) {}
 }
 async function melodyBuffer(ac, name) {
   if (!audio.buffers.has(name)) {
