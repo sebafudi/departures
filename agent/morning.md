@@ -57,7 +57,11 @@ keys first in `start_order`, in that order, unless one is closed at the source. 
 `focus` events in the change log are minutes spent in a focus session on an item.
 `step` events with actor `ai` are a T3 thread working on the item: it ticked, added, reworded or
 dropped a step (`op`, `text`). Threads never close items. Treat their ticks like the owner's, keep the
-steps they added unless they no longer fit, and reorganize the steps freely. When every step of an
+steps they added unless they no longer fit, and reorganize the steps freely. Notes with action
+`report` are that thread's hand-off (what it did, what is left), not the owner's words: use them to
+write the next steps. A report with `moved_to` means the work now lives under that key (a closed PR
+replaced by a new one): send the item under the new key with `continues: <old key>` so steps,
+notes and history carry over, instead of resolving the old one as a win. When every step of an
 item is ticked and nothing at the source says otherwise, resolve it (`resolution: "all steps done"`).
 Every open item must be re-checked today: update it, resolve it, or leave it
 with a fresh `stage`. Manual items with `needs_triage: true` are brain dumps they typed: keep their

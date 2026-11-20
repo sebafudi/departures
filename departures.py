@@ -15,6 +15,7 @@ One file, Python stdlib only. SQLite state lives outside the repo. Settings come
   departures step KEY add TEXT [--after N|0]   add a step (default: before the closing step)
   departures step KEY edit N TEXT     reword an open step
   departures step KEY drop N          remove an open step
+  departures report KEY TEXT [--moved-to KEY]  a thread's hand-off: what it did, what is left
   departures show KEY [--json]        one item for an agent (--json: the item and its history)
   departures config                   the effective settings as JSON (the morning scan reads them)
   departures job                      the morning scan job JSON for the scheduler, built from config
@@ -746,6 +747,28 @@ def agent_step(conn, key, op, ref=None, text=None, after=None, actor="ai"):
     return {"key": key, "changed": True, "steps": steps, "all_done": done == len(steps)}
 
 
+def agent_report(conn, key, text, moved_to=None):
+    """A thread's hand-off on the item: what it did and what is left for the owner. Shown with the notes,
+    marked as the agent's. `moved_to` names the key the work lives on under (a new PR), so the next scan
+    carries the item over instead of closing it as a win."""
+    r = find_item(conn, key)
+    if not r:
+        raise ValueError(f"no item {key}")
+    text = str(text or "").strip()[:800]
+    if not text:
+        raise ValueError("a report needs its text: what you did and what is left for the owner")
+    it = row_to_item(r)
+    note = {"at": now(), "text": text, "action": "report", "by": "ai"}
+    if moved_to:
+        note["moved_to"] = str(moved_to).strip()
+    notes = it["notes"] + [note]
+    conn.execute("UPDATE items SET notes=?, updated_at=? WHERE key=?",
+                 (json.dumps(notes, ensure_ascii=False), now(), it["key"]))
+    log(conn, it["key"], "ai", "report", text=text, moved_to=note.get("moved_to"))
+    conn.commit()
+    return note
+
+
 def add_manual(conn, title):
     key = "manual:" + uuid.uuid4().hex[:10]
     ts = now()
@@ -955,8 +978,9 @@ def reference(i, steps=True):
             where = " to ".join(x for x in (m.get("via"), m.get("to")) if x) or "message"
             out.append(f"- {where}{' (sent)' if m.get('sent') else ''}: {m['text']}")
     if i.get("notes"):
-        out.append("His notes:")
-        out += [f"- {n['at'][:10]}{' (' + n['action'] + ')' if n.get('action') else ''}: {n['text']}" for n in i["notes"]]
+        out.append("His notes (`report` ones are a T3 thread's hand-off):")
+        out += [f"- {n['at'][:10]}{' (' + n['action'] + ')' if n.get('action') else ''}: {n['text']}"
+                + (f" [work moved to {n['moved_to']}]" if n.get("moved_to") else "") for n in i["notes"]]
     out.append(f"Live state: `departures show '{i['key']}'`")
     return "\n".join(out)
 
@@ -1006,7 +1030,12 @@ def t3_progress(i):
             f"`edit <n> \"<text>\"` or `drop <n>` (open steps only, a few a day). Keep the plan recognisable; "
             f"bigger reorganizing is for the morning scan.\n"
             f"- Never close the item itself (no done, resolved or status change, not even when every step is ticked). "
-            f"I close it, or the morning scan does. End by telling me which steps you ticked or changed.")
+            f"I close it, or the morning scan does.\n"
+            f"- Before you finish, leave the board a hand-off. Add a step for each thing that is now on me "
+            f"(`departures step '{k}' add \"Request a reviewer on the new PR\"`), then "
+            f"`departures report '{k}' \"<what you did, in 1 to 3 lines>\"`. If the work now lives under another "
+            f"PR or ticket, add `--moved-to <its key, e.g. gh:org/repo#123>` so the board follows it. "
+            f"End your answer with the same: what changed and what is on me.")
 
 
 def t3_project(i):
@@ -1748,6 +1777,21 @@ def main(argv):
             print("\n".join(f"{n}. [{'x' if s['done'] else ' '}] {s['text']}" for n, s in enumerate(out["steps"], 1)))
             if out.get("all_done"):
                 print("Every step is ticked. The item stays open until the owner or the morning scan closes it.")
+    elif cmd == "report":
+        args = argv[2:]
+        moved = None
+        if "--moved-to" in args:
+            at = args.index("--moved-to")
+            moved = args[at + 1] if at + 1 < len(args) else sys.exit("--moved-to needs a key")
+            del args[at:at + 2]
+        if len(args) < 2:
+            sys.exit("usage: departures report KEY TEXT [--moved-to KEY]")
+        try:
+            with db() as conn:
+                agent_report(conn, args[0], " ".join(args[1:]), moved)
+        except ValueError as e:
+            sys.exit(f"departures report: {e}")
+        print("report saved" + (f"; the next scan carries the item over to {moved}" if moved else ""))
     elif cmd == "add":
         with db() as conn:
             print(json.dumps(add_manual(conn, " ".join(argv[2:]))))

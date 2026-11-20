@@ -41,6 +41,8 @@ keep its steps current and nothing else:
   only, a few per item a day; the CLI refuses more. Bigger reorganizing is the morning scan's job.
 - Never close the item: no done, resolved or status change, even when every step is ticked. Only
   the owner closes it, or the morning scan (Refresh) does. Never `upsert`, write notes or move it.
-- End by telling them which steps you ticked or changed.
+- Before you finish, hand off on the board: `add` a step for each thing now on them, then
+  `departures report '<key>' "<what you did, 1 to 3 lines>"` (add `--moved-to <key>` when the work
+  now lives under another PR or ticket). End your answer with what changed and what is on them.
 
 When you draft a message for them, match how they write, from the people notes.

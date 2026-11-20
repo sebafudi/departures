@@ -985,7 +985,7 @@ function allMessages(i) {
 const messageHtml = i => allMessages(i).map((m, n) => `<div class="msg ${m.sent ? 'sent' : ''}"><div class="msg-head">
   <span>${m.via || m.to ? `<b>${esc(m.via)}</b>${m.via && m.to ? ' to ' : ''}${esc(m.to)}` : 'Message to send'}${m.sent ? ' · sent' : ''}</span>
   <button class="btn sm" data-act="copy-msg" data-key="${esc(i.key)}" data-n="${n}">${ic('copy')}Copy</button></div><div class="msg-body">${rich(m.text)}</div></div>`).join('');
-const ACTION = { snoozed: 'tomorrow', monday: 'next week', dropped: 'dropped', done: 'done', pinned: 'first', moved: 'moved', discarded: 'discarded', t3: 'agent', parked: 'where I stopped', '': '' };
+const ACTION = { snoozed: 'tomorrow', monday: 'next week', dropped: 'dropped', done: 'done', pinned: 'first', moved: 'moved', discarded: 'discarded', t3: 'agent', report: 'agent report', parked: 'where I stopped', '': '' };
 function notesHtml(i) {
   const ns = i.notes || [];
   return `<div class="notes">${ns.slice(-3).map(n => `<div class="n">${rich(n.text)}<small>${n.action ? esc(ACTION[n.action] || n.action) + ' · ' : ''}${ago(n.at)}</small></div>`).join('')}
