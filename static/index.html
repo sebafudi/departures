@@ -483,7 +483,7 @@ body.night .notice, body.works .notice { z-index: 56; }
 
 /* Focus mode */
 .focus { position: fixed; inset: 0; z-index: 60; background: var(--navy-900); display: grid; grid-template-columns: minmax(300px, 460px) minmax(0, 640px);
-  justify-content: center; align-content: safe center; gap: 64px; padding: 104px 40px 40px; overflow: auto; }
+  justify-content: center; align-content: safe center; gap: 64px; padding: 104px 40px 112px; overflow: auto; }
 .focus[hidden] { display: none; }
 .focus .bar { position: absolute; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 var(--gut); border-bottom: 1px solid var(--line); }
 .focus .clockwrap svg { max-width: 420px; }
@@ -495,6 +495,13 @@ body.night .notice, body.works .notice { z-index: 56; }
 .focus .fnow .acts { margin-top: 16px; }
 .focus .ctrl { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; }
 .focus .calling { margin-top: 22px; }
+/* Notes on the task in focus: the last few, newest at the bottom, with a box to add one without leaving the session. */
+.focus .fnotes { margin-top: 26px; }
+.focus .fnotes .notes { margin-top: 8px; max-height: 220px; overflow: auto; }
+.focus .fnotes .noteform .field { padding: 10px 14px; font-size: 16px; }
+/* The brain dump stays at the bottom during focus, above the focus screen. */
+body.focusing .capture { z-index: 61; }
+body.focusing .notice { z-index: 62; }
 .checkin { margin-top: 26px; border: 1px solid var(--yellow); border-radius: 8px; padding: 20px 22px; }
 .checkin h3 { font: 700 30px/1.1 var(--cond); margin: 0; text-transform: uppercase; letter-spacing: .04em; color: var(--yellow); }
 .checkin p { color: var(--dim); margin: 6px 0 16px; }
@@ -575,7 +582,7 @@ dialog .acts { margin-top: 16px; }
   .quad .row > .line, .compact .row > .line { grid-template-columns: minmax(0, 1fr) auto; }
   .quad .row > .line .est, .compact .row > .line .est { display: none; }
   h1.board-title { font-size: 32px; }
-  .focus { grid-template-columns: 1fr; gap: 20px; padding: 80px 16px 32px; align-content: start; }
+  .focus { grid-template-columns: 1fr; gap: 20px; padding: 80px 16px 104px; align-content: start; }
   .focus .clockwrap svg { max-width: 240px; }
   .focus .readout { font-size: 56px; }
   .focus .ftitle { font-size: 32px; }
@@ -654,7 +661,7 @@ dialog .acts { margin-top: 16px; }
 const S = {
   items: [], meta: {}, changes: { events: [] }, t3Models: [], mode: 'today', open: new Set(),
   filter: { time: null, energy: null }, planning: false, planPicks: [], peek: false,
-  focusOpen: false, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
+  focusOpen: false, focusNote: {}, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
 };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('fb-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1467,8 +1474,11 @@ function renderShutdown() {
 function renderFocus() {
   const el = $('#focus');
   const ses = sesState();
-  if (!S.focusOpen || !ses) { el.hidden = true; document.body.style.overflow = ''; return; }
-  el.hidden = false; document.body.style.overflow = 'hidden';
+  if (!S.focusOpen || !ses) { el.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('focusing'); return; }
+  el.hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('focusing');
+  // Re-renders replace the markup; keep the note being typed, its cursor and the notes scroll.
+  const fi = $('#focusNote'), typing = fi && document.activeElement === fi ? [fi.selectionStart, fi.selectionEnd] : null;
+  const nScroll = el.querySelector('.fnotes .notes')?.scrollTop;
   const i = ses.item;
   const ended = ses.left <= 0;
   const brk = ses.kind === 'break';
@@ -1493,8 +1503,23 @@ function renderFocus() {
         <button class="btn" data-act="extend">${ic('plus')}5 min</button>
         ${!brk && i ? `<button class="btn go" data-act="done" data-key="${esc(i.key)}">${ic('check')}Done with it</button>` : ''}
         <button class="btn ghost" data-act="stop">${ic('stop')}${brk ? 'End break' : 'Stop session'}</button></div>`}
+      ${!brk && i ? focusNotesHtml(i) : ''}
     </div>`;
+  const ni = $('#focusNote');
+  if (ni) {
+    ni.value = S.focusNote[i.key] || '';
+    if (typing) { ni.focus(); ni.setSelectionRange(...typing); }
+    const box = el.querySelector('.fnotes .notes');
+    if (box) box.scrollTop = nScroll ?? box.scrollHeight;
+  }
   drawClocks();
+}
+function focusNotesHtml(i) {
+  const ns = (i.notes || []).slice(-8);
+  return `<div class="fnotes"><span class="caps">Notes on this task${i.notes?.length ? ` · ${i.notes.length}` : ''}</span>
+    ${ns.length ? `<div class="notes">${ns.map(n => `<div class="n">${rich(n.text)}<small>${n.action ? esc(ACTION[n.action] || n.action) + ' · ' : ''}${ago(n.at)}</small></div>`).join('')}</div>` : ''}
+    <form class="noteform" id="focusNoteForm" data-key="${esc(i.key)}"><label class="sr" for="focusNote">Add a note to this task</label>
+      <input class="field" id="focusNote" autocomplete="off" placeholder="Add a note to this task: a finding, a link, a decision"><button class="btn sm">Save</button></form></div>`;
 }
 function checkinHtml(ses) {
   if (ses.kind === 'break') {
@@ -1808,6 +1833,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#menu').hidden) { toggleMenu(false); $('#menuBtn').focus(); return; }
   if (e.key === 'Escape' && !$('#works').hidden) { hideWorks(); return; }
   if (e.key === 'Escape' && $('#night .staff[open]')) { closeStaff(); return; }
+  if (e.key === 'Escape' && e.target.id === 'focusNote') { e.target.blur(); return; }
   if (e.key === 'Escape' && S.focusOpen) { S.focusOpen = false; render(); return; }
   if (e.key === '/' && !busy() && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#captureInput').focus(); }
 });
@@ -1820,8 +1846,21 @@ document.addEventListener('change', async e => {
   const up = await patch(it.key, { steps });
   if (t.checked) toast(up.steps.every(s => s.done) ? 'Last stop. Mark it done?' : 'Next stop.');
 });
-document.addEventListener('input', e => { if (e.target.dataset.park) S.shut.notes[e.target.dataset.park] = e.target.value; });
+document.addEventListener('input', e => {
+  if (e.target.dataset.park) S.shut.notes[e.target.dataset.park] = e.target.value;
+  if (e.target.id === 'focusNote') S.focusNote[e.target.form.dataset.key] = e.target.value;
+});
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'focusNoteForm') {
+    e.preventDefault();
+    const key = e.target.dataset.key, text = $('#focusNote').value.trim();
+    if (!text) return;
+    await patch(key, { note: { text, action: '' } });
+    S.focusNote[key] = '';
+    const ni = $('#focusNote'); if (ni) { ni.value = ''; ni.focus(); }
+    toast('Note saved.');
+    return;
+  }
   if (e.target.id === 'parkform') {
     e.preventDefault();
     const ses = sesState(), text = $('#parkInput').value.trim();
