@@ -1049,6 +1049,9 @@ def t3_start(conn, key, body):
     model = body.get("model") or T3_MODELS[0]["id"]
     if not prompt:
         raise ValueError("prompt is empty")
+    if "departures step" not in prompt:
+        # A page loaded before an update builds the prompt without these lines; the thread still needs them.
+        prompt += "\n\n" + t3_progress(item)
     if model not in {m["id"] for m in T3_MODELS}:
         raise ValueError(f"unknown model {model}")
     project = os.path.expanduser(body.get("project") or t3_project(item))
