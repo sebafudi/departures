@@ -497,10 +497,26 @@ body.night .notice, body.works .notice { z-index: 56; }
 .focus .fnow .s { font-size: 26px; line-height: 1.3; color: #fff; margin-top: 4px; }
 .focus .fnow .acts { margin-top: 16px; }
 .focus .ctrl { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; }
-.focus .calling { margin-top: 22px; }
-/* Notes on the task in focus: the last few, newest at the bottom, with a box to add one without leaving the session. */
-.focus .fnotes { margin-top: 26px; }
-.focus .fnotes .notes { margin-top: 8px; max-height: 220px; overflow: auto; }
+/* The side column centres against the clock. Only the current step, the controls and the note box are always
+   shown; the full route and the notes fold into one-line toggles so long agent reports do not crowd the screen. */
+.focus { align-items: center; }
+.focus .fside { min-width: 0; }
+.focus .fmore { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.focus .fmore summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.focus .fmore summary::-webkit-details-marker { display: none; }
+.focus .fmore summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--dim); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(-45deg); transition: transform .2s; }
+.focus .fmore[open] summary::before { transform: translateY(-3px) rotate(45deg); }
+.focus .fmore summary .caps { flex: none; }
+.focus .fmore summary:hover .caps { color: var(--text); }
+.focus .fmore .peek { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim-2); font-size: 15px; }
+.focus .fmore[open] .peek { display: none; }
+.focus .fmore .calling { margin-top: 4px; }
+.focus .fmore .calling > .caps { display: none; }
+/* Notes on the task in focus: newest at the bottom, with a box to add one without leaving the session. */
+.focus .fnotes { margin-top: 18px; }
+.focus .fnotes .fmore { margin-top: 0; }
+.focus .fnotes .notes { margin-top: 8px; max-height: 200px; overflow: auto; }
+.focus .fnotes .noteform { margin-top: 12px; }
 .focus .fnotes .noteform .field { padding: 10px 14px; font-size: 16px; }
 /* The brain dump stays at the bottom during focus, above the focus screen. */
 body.focusing .capture { z-index: 61; }
@@ -664,7 +680,7 @@ dialog .acts { margin-top: 16px; }
 const S = {
   items: [], meta: {}, changes: { events: [] }, t3Models: [], mode: 'today', open: new Set(),
   filter: { time: null, energy: null }, planning: false, planPicks: [], peek: false,
-  focusOpen: false, focusNote: {}, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
+  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false }, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
 };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('fb-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1498,22 +1514,23 @@ function renderFocus() {
       <button class="btn sm" data-act="focus-min">${ic('min')}Minimize <kbd>Esc</kbd></button></div>
     <div class="clockwrap"><svg viewBox="0 0 300 300" class="stationclock" role="img" aria-label="Station clock"></svg>
       <div class="readout ${ses.paused ? 'paused' : ''}" data-readout>${mmss(ses.left)}<small>${ses.paused ? 'paused' : 'left'}</small></div></div>
-    <div>
+    <div class="fside">
       ${brk ? `<div class="ftitle">Step away from the screen.</div>
-        <div class="fnow"><div class="s">${back ? `Back after this: ${rich(back.title)}` : 'Nothing waiting after this.'}</div></div>`
+        ${ended ? '' : `<div class="fnow"><div class="s">${back ? `Back after this: ${rich(back.title)}` : 'Nothing waiting after this.'}</div></div>`}`
       : `<div class="ftitle">${rich(i ? i.title : 'Special service')}</div>
-        ${i && (nextN >= 0 || firstStep(i)) ? `<div class="fnow">
+        ${!ended && i && (nextN >= 0 || firstStep(i)) ? `<div class="fnow">
           <div class="s">${rich(nextN >= 0 ? i.steps[nextN].text : firstStep(i))}</div>
           <div class="prov">${nextN >= 0 ? `Next stop: step ${nextN + 1} of ${i.steps.length}` : 'Your first 2 minutes'}</div>
-          ${nextN >= 0 ? `<div class="acts"><button class="btn primary" data-act="step-done" data-key="${esc(i.key)}" data-n="${nextN}">${ic('check')}Step done</button></div>` : ''}</div>` : ''}
-        ${i && i.steps.length ? stepsHtml(i) : ''}`}
+          ${nextN >= 0 ? `<div class="acts"><button class="btn primary" data-act="step-done" data-key="${esc(i.key)}" data-n="${nextN}">${ic('check')}Step done</button></div>` : ''}</div>` : ''}`}
       ${ended ? checkinHtml(ses) : `<div class="ctrl">
         ${ses.paused ? `<button class="btn" data-act="resume">${ic('play')}Resume</button>` : `<button class="btn" data-act="pause">${ic('pause')}Pause</button>`}
         <button class="btn" data-act="extend">${ic('plus')}5 min</button>
         ${!brk && i ? `<button class="btn go" data-act="done" data-key="${esc(i.key)}">${ic('check')}Done with it</button>` : ''}
-        ${!brk && i && i.t3 ? `<button class="btn" data-act="t3" data-key="${esc(i.key)}">Start T3 thread</button>` : ''}
+        ${!brk && i && i.t3 ? `<button class="btn ghost" data-act="t3" data-key="${esc(i.key)}">Start T3 thread</button>` : ''}
         <button class="btn ghost" data-act="stop">${ic('stop')}${brk ? 'End break' : 'Stop session'}</button></div>`}
-      ${!brk && i ? focusNotesHtml(i) : ''}
+      ${!brk && !ended && i && i.steps.length ? `<details class="fmore" data-fold="steps"${S.focusFold.steps ? ' open' : ''}>
+        <summary><span class="caps">Calling at · ${i.steps.filter(s => s.done).length} of ${i.steps.length} done</span></summary>${stepsHtml(i)}</details>` : ''}
+      ${!brk && !ended && i ? focusNotesHtml(i) : ''}
     </div>`;
   const ni = $('#focusNote');
   if (ni) {
@@ -1524,12 +1541,17 @@ function renderFocus() {
   }
   drawClocks();
 }
+$('#focus').addEventListener('toggle', e => { const f = e.target.dataset?.fold; if (!f) return; S.focusFold[f] = e.target.open;
+  const box = e.target.open && e.target.querySelector('.notes'); if (box) box.scrollTop = box.scrollHeight; }, true);
 function focusNotesHtml(i) {
-  const ns = (i.notes || []).slice(-8);
-  return `<div class="fnotes"><span class="caps">Notes on this task${i.notes?.length ? ` · ${i.notes.length}` : ''}</span>
-    ${ns.length ? `<div class="notes">${ns.map(n => `<div class="n">${rich(n.text)}<small>${n.action ? esc(ACTION[n.action] || n.action) + ' · ' : ''}${ago(n.at)}</small></div>`).join('')}</div>` : ''}
+  // Folded by default to a one-line preview of the newest note; the box to add one is always there.
+  const all = i.notes || [], ns = all.slice(-8), last = all[all.length - 1];
+  const plain = t => String(t).replace(/\s+/g, ' ').trim();
+  return `<div class="fnotes">${ns.length ? `<details class="fmore" data-fold="notes"${S.focusFold.notes ? ' open' : ''}>
+      <summary><span class="caps">Notes · ${all.length}</span><span class="peek">${esc(plain(last.text))}</span></summary>
+      <div class="notes">${ns.map(n => `<div class="n">${rich(n.text)}<small>${n.action ? esc(ACTION[n.action] || n.action) + ' · ' : ''}${ago(n.at)}</small></div>`).join('')}</div></details>` : ''}
     <form class="noteform" id="focusNoteForm" data-key="${esc(i.key)}"><label class="sr" for="focusNote">Add a note to this task</label>
-      <input class="field" id="focusNote" autocomplete="off" placeholder="Add a note to this task: a finding, a link, a decision"><button class="btn sm">Save</button></form></div>`;
+      <input class="field" id="focusNote" autocomplete="off" placeholder="Add a note: a finding, a link, a decision"><button class="btn sm">Save</button></form></div>`;
 }
 function checkinHtml(ses) {
   if (ses.kind === 'break') {
