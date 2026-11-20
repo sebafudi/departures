@@ -157,6 +157,9 @@ prompt (goal for the item's kind, the picked steps, then the item), the model
 thread starts at the model's default effort. Steps that reach people or a remote
 (send, post, push, merge, submit, close, decide, mention in standup...) are marked `yours` and start
 unticked; tick one anyway and the prompt tells the agent to prepare it and ask you first. The thread link lands in the item's notes.
+  The thread ticks steps as it finishes them (`departures step KEY tick N`) and may add, reword or drop a
+  few open steps, but never closes the item: you do that, or the next scan (Refresh or the morning run)
+  when every step is ticked. Its changes show in the item's history as `ai`.
 Agents read references through the `departures` skill (`skills/departures/SKILL.md`).
 
 Each card says where the item came from (GitHub, Jira, Teams, Slack, a daily note, a local branch,
@@ -192,6 +195,7 @@ departures gh                # read-only GitHub snapshot with a computed stage p
 departures local [ROOT...]   # read-only: local branches never pushed or without PR
 departures add "title"       # quick capture
 departures show KEY [--json] # one item as compact text for an agent (--json adds its history)
+departures step KEY tick N   # a T3 thread ticks a step (also add TEXT, edit N TEXT, drop N); never closes the item
 departures config            # effective settings
 departures job               # scheduler job JSON for the morning scan
 ```

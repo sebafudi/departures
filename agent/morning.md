@@ -55,6 +55,10 @@ for its key; never re-add the same work under another key or mention it in the n
 keys first in `start_order`, in that order, unless one is closed at the source. Notes with action
 `parked` say where they stopped; write the next step from there, do not restart the item.
 `focus` events in the change log are minutes spent in a focus session on an item.
+`step` events with actor `ai` are a T3 thread working on the item: it ticked, added, reworded or
+dropped a step (`op`, `text`). Threads never close items. Treat their ticks like the owner's, keep the
+steps they added unless they no longer fit, and reorganize the steps freely. When every step of an
+item is ticked and nothing at the source says otherwise, resolve it (`resolution: "all steps done"`).
 Every open item must be re-checked today: update it, resolve it, or leave it
 with a fresh `stage`. Manual items with `needs_triage: true` are brain dumps they typed: keep their
 key, rewrite the title if it is unclear, and add matrix placement, `first_step`, `steps` and

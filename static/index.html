@@ -1807,8 +1807,10 @@ const ACTIONS = {
   resume: () => sessionAct({ action: 'resume' }),
   extend: d => sessionAct({ action: 'extend', minutes: +d.v || 5 }),
   stop: async () => { await sessionAct({ action: 'stop', outcome: 'stopped' }); S.focusOpen = false; render(); },
-  'step-done': async d => { const it = byKey(d.key); const steps = it.steps.map((s, n) => n === +d.n ? { ...s, done: true } : s);
-    const up = await patch(it.key, { steps }); toast(up.steps.every(s => s.done) ? 'Last stop. Mark it done?' : 'Next stop.'); },
+  'step-done': async d => { const it = byKey(d.key);
+    let up;
+    try { up = await patch(it.key, { step: { text: it.steps[+d.n].text, done: true } }); }
+    catch (err) { toast(err.message); load(); return; } toast(up.steps.every(s => s.done) ? 'Last stop. Mark it done?' : 'Next stop.'); },
   'checkin-done': async () => { const k = sesState()?.key;
     if (k) return finish(k);
     await sessionAct({ action: 'stop', outcome: 'done' }); S.focusOpen = false; render(); toast(cheers[Math.floor(Math.random() * cheers.length)]); },
@@ -1869,8 +1871,9 @@ document.addEventListener('change', async e => {
   if (t.name === 'tmr') { S.shut.tomorrow = t.value; return; }
   if (!t.matches('[data-step]')) return;
   const it = byKey(t.dataset.step);
-  const steps = it.steps.map((s, n) => n === +t.dataset.n ? { ...s, done: t.checked } : s);
-  const up = await patch(it.key, { steps });
+  let up;
+  try { up = await patch(it.key, { step: { text: it.steps[+t.dataset.n].text, done: t.checked } }); }
+  catch (err) { toast(err.message); load(); return; }
   if (t.checked) toast(up.steps.every(s => s.done) ? 'Last stop. Mark it done?' : 'Next stop.');
 });
 document.addEventListener('input', e => {
@@ -1947,6 +1950,7 @@ function t3Prompt(it) {
   parts.push(`Done when ${pick.length > 1 ? 'each of them is' : pick.length ? 'it is' : 'that is'} complete, or you reach a point that needs me and say exactly what.`);
   parts.push(mine ? T3_ASK_FIRST : T3_LIMITS);
   if (rest.length) parts.push(`\nThe item's other open steps are mine, so skip them:\n${rest.map(s => '- ' + s.text).join('\n')}`);
+  if (t.progress) parts.push('\n' + t.progress);
   parts.push('\n' + t.context);
   return parts.join('\n');
 }

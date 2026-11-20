@@ -32,6 +32,15 @@ If `departures` is not on PATH, try `focusboard` (the old name of the same CLI).
 
 ## The board is theirs
 
-The morning scan writes items and the owner ticks, snoozes and notes them. Leave the board as it is:
-when your work finishes a step, tell them which step to tick. When you draft a message for them,
-match how they write, from the people notes.
+The morning scan writes items and the owner ticks, snoozes and notes them. Working on an item, you
+keep its steps current and nothing else:
+
+- `departures step '<key>' tick <n>` when a step is really finished (`n` as `departures show`
+  numbers it, or the step's text). A draft waiting for them to send is not finished.
+- Small fixes to the plan: `add "<text>" [--after <n>]`, `edit <n> "<text>"`, `drop <n>`. Open steps
+  only, a few per item a day; the CLI refuses more. Bigger reorganizing is the morning scan's job.
+- Never close the item: no done, resolved or status change, even when every step is ticked. Only
+  the owner closes it, or the morning scan (Refresh) does. Never `upsert`, write notes or move it.
+- End by telling them which steps you ticked or changed.
+
+When you draft a message for them, match how they write, from the people notes.

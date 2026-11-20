@@ -11,6 +11,10 @@ One file, Python stdlib only. SQLite state lives outside the repo. Settings come
   departures gh                       read-only GitHub snapshot with a computed stage per PR
   departures local [root...]          read-only scan for unpushed or uncommitted local work
   departures add "title"              quick manual item
+  departures step KEY tick N|TEXT     tick a step (T3 threads; never closes the item)
+  departures step KEY add TEXT [--after N|0]   add a step (default: before the closing step)
+  departures step KEY edit N TEXT     reword an open step
+  departures step KEY drop N          remove an open step
   departures show KEY [--json]        one item for an agent (--json: the item and its history)
   departures config                   the effective settings as JSON (the morning scan reads them)
   departures job                      the morning scan job JSON for the scheduler, built from config
@@ -606,6 +610,15 @@ def user_patch(conn, key, p):
                 d = base + timedelta(days=(7 - base.weekday()) or 7)
             vals["snooze_until"] = d.isoformat()
             vals["pinned"] = 0
+    if isinstance(p.get("step"), dict):
+        # One tick from the page, applied to the steps as they are now: a T3 thread may have ticked or
+        # added steps since the page loaded, and sending the page's whole list would undo that.
+        steps, s = norm_steps(json.loads(cur["steps"] or "[]")), p.pop("step")
+        n = next((n for n, x in enumerate(steps) if x["text"] == s.get("text")), None)
+        if n is None:
+            raise ValueError("that step changed since the page loaded; reload")
+        steps[n]["done"] = bool(s.get("done"))
+        p["steps"] = steps
     if "steps" in p:
         vals["steps"] = json.dumps(norm_steps(p["steps"]))
     if "pinned" in p:
@@ -643,6 +656,94 @@ def user_patch(conn, key, p):
     conn.execute(f"UPDATE items SET {sets} WHERE key=?", [*vals.values(), key])
     conn.commit()
     return row_to_item(conn.execute("SELECT * FROM items WHERE key=?", (key,)).fetchone())
+
+
+# What a T3 thread may do to an item's steps. It never changes the item's status: only the owner closes an
+# item, or the scan on evidence. Ticked steps are the owner's record, so a thread never rewords, moves or drops one.
+STEP_OPS = {"tick", "add", "edit", "drop"}
+STEP_MAX = 10       # an item is never grown past this many steps
+STEP_ADD_MAX = 3    # steps a thread may add to one item in a day
+STEP_DROP_MAX = 2   # open steps a thread may drop or reword on one item in a day
+
+
+def step_index(steps, ref):
+    """A step by its number as `departures show` prints it (1-based), or by its text (exact, then a
+    unique case-insensitive substring)."""
+    ref = str(ref).strip()
+    if ref.isdigit():
+        n = int(ref) - 1
+        if 0 <= n < len(steps):
+            return n
+        raise ValueError(f"no step {ref}: the item has {len(steps)}")
+    exact = [n for n, s in enumerate(steps) if s["text"] == ref]
+    if exact:
+        return exact[0]
+    hits = [n for n, s in enumerate(steps) if ref.lower() in s["text"].lower()]
+    if len(hits) == 1:
+        return hits[0]
+    raise ValueError(f"{'no step matches' if not hits else 'more than one step matches'} {ref!r}; use its number")
+
+
+def agent_step(conn, key, op, ref=None, text=None, after=None, actor="ai"):
+    """A thread's small change to an item's steps: tick one, add one, reword or drop an open one."""
+    r = find_item(conn, key)
+    if not r:
+        raise ValueError(f"no item {key}")
+    if op not in STEP_OPS:
+        raise ValueError(f"unknown step op {op} ({', '.join(sorted(STEP_OPS))})")
+    it = row_to_item(r)
+    key, steps = it["key"], it["steps"]
+    if it["status"] in ("dropped", "discarded"):
+        raise ValueError(f"{key} is {it['status']}; leave it")
+    today = conn.execute("SELECT detail FROM events WHERE key=? AND actor=? AND type='step' AND at >= ?",
+                         (key, actor, service_date().isoformat())).fetchall()
+    did = [json.loads(e["detail"] or "{}").get("op") for e in today]
+    text = " ".join(str(text or "").split())[:200]
+    if op == "tick":
+        n = step_index(steps, ref)
+        if steps[n]["done"]:
+            return {"key": key, "changed": False, "steps": steps}
+        steps[n]["done"] = True
+        detail = {"op": "tick", "text": steps[n]["text"]}
+    elif op == "add":
+        if not text:
+            raise ValueError("a new step needs its text")
+        if any(s["text"] == text for s in steps):
+            raise ValueError("the item already has that step")
+        if len(steps) >= STEP_MAX:
+            raise ValueError(f"the item already has {len(steps)} steps; leave reorganizing to the morning scan")
+        if did.count("add") >= STEP_ADD_MAX:
+            raise ValueError(f"already added {STEP_ADD_MAX} steps today; tell the owner what else is missing instead")
+        if after is None:
+            # By default before the closing step, the one that makes the item done.
+            at = len(steps) - 1 if steps and not steps[-1]["done"] else len(steps)
+        else:
+            at = 0 if str(after).strip() == "0" else step_index(steps, after) + 1
+        steps.insert(at, {"text": text, "done": False})
+        detail = {"op": "add", "text": text}
+    else:
+        n = step_index(steps, ref)
+        if steps[n]["done"]:
+            raise ValueError("that step is ticked; ticked steps stay as they are")
+        if sum(o in ("edit", "drop") for o in did) >= STEP_DROP_MAX:
+            raise ValueError(f"already changed {STEP_DROP_MAX} steps today; tell the owner instead")
+        if op == "drop" and sum(not s["done"] for s in steps) <= 1:
+            raise ValueError("that is the last open step; it stays until the owner or the scan closes the item")
+        old = steps[n]["text"]
+        if op == "edit":
+            if not text:
+                raise ValueError("a reworded step needs its new text")
+            steps[n]["text"] = text
+            detail = {"op": "edit", "frm": old, "text": text}
+        else:
+            del steps[n]
+            detail = {"op": "drop", "text": old}
+    done = sum(s["done"] for s in steps)
+    conn.execute("UPDATE items SET steps=?, updated_at=? WHERE key=?",
+                 (json.dumps(steps, ensure_ascii=False), now(), key))
+    log(conn, key, actor, "step", done=done, total=len(steps), **detail)
+    conn.commit()
+    return {"key": key, "changed": True, "steps": steps, "all_done": done == len(steps)}
 
 
 def add_manual(conn, title):
@@ -846,7 +947,7 @@ def reference(i, steps=True):
         out.append(f"First step: {i['first_step']}")
     if steps and i.get("steps"):
         out.append("Steps:")
-        out += [f"- [{'x' if s['done'] else ' '}] {s['text']}" for s in i["steps"]]
+        out += [f"{n}. [{'x' if s['done'] else ' '}] {s['text']}" for n, s in enumerate(i["steps"], 1)]
     msgs = [m for m in i.get("messages") or [] if m.get("text")]
     if msgs:
         out.append("Messages to send (text he pastes himself):")
@@ -891,7 +992,21 @@ def t3_parts(i):
                                                           people=CFG["paths"]["people"] or "my notes on people")
     steps = [{"n": n, "text": st["text"], "agent": st["text"].lower().startswith(AGENT_VERBS) or not HUMAN_STEP.search(st["text"])}
              for n, st in enumerate(i["steps"]) if not st["done"]]
-    return {"goal": goal, "steps": steps, "context": reference(i, steps=False), "project": t3_project(i)}
+    return {"goal": goal, "steps": steps, "context": reference(i, steps=False), "project": t3_project(i),
+            "progress": t3_progress(i)}
+
+
+def t3_progress(i):
+    """How a thread keeps the item's steps current. It ticks and adjusts steps; the item itself stays open."""
+    k = i["key"].replace("'", "'\\''")
+    return (f"Keep the item's steps current as you go, with the `departures` CLI (try `focusboard` if it is missing):\n"
+            f"- `departures step '{k}' tick <n>` as soon as a step is really finished (number from `departures show '{k}'`, "
+            f"or the step's text). Tick only what is actually done: a draft waiting for me to send it is not done.\n"
+            f"- If a step turns out wrong or missing, adjust a little: `departures step '{k}' add \"<text>\"`, "
+            f"`edit <n> \"<text>\"` or `drop <n>` (open steps only, a few a day). Keep the plan recognisable; "
+            f"bigger reorganizing is for the morning scan.\n"
+            f"- Never close the item itself (no done, resolved or status change, not even when every step is ticked). "
+            f"I close it, or the morning scan does. End by telling me which steps you ticked or changed.")
 
 
 def t3_project(i):
@@ -1606,6 +1721,30 @@ def main(argv):
                 print(json.dumps(it, indent=1, ensure_ascii=False))
             else:
                 print(reference(it))
+    elif cmd == "step":
+        args = [a for a in argv[2:] if a != "--json"]
+        after = None
+        if "--after" in args:
+            at = args.index("--after")
+            after = args[at + 1] if at + 1 < len(args) else sys.exit("--after needs a step number")
+            del args[at:at + 2]
+        if len(args) < 2:
+            sys.exit("usage: departures step KEY tick|add|edit|drop ...")
+        key, op, rest = args[0], args[1], args[2:]
+        ref = rest[0] if op in ("tick", "edit", "drop") and rest else None
+        text = " ".join(rest[1:] if op == "edit" else rest) if op in ("add", "edit") else None
+        try:
+            with db() as conn:
+                out = agent_step(conn, key, op, ref=ref, text=text, after=after)
+        except ValueError as e:
+            sys.exit(f"departures step: {e}")
+        if "--json" in argv:
+            print(json.dumps(out, indent=1, ensure_ascii=False))
+        else:
+            print(f"{out['key']}: {'updated' if out['changed'] else 'no change'}")
+            print("\n".join(f"{n}. [{'x' if s['done'] else ' '}] {s['text']}" for n, s in enumerate(out["steps"], 1)))
+            if out.get("all_done"):
+                print("Every step is ticked. The item stays open until the owner or the morning scan closes it.")
     elif cmd == "add":
         with db() as conn:
             print(json.dumps(add_manual(conn, " ".join(argv[2:]))))
