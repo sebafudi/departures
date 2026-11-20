@@ -133,7 +133,7 @@ system; `PRODUCT.md` says who it is for. An older, plainer UI is kept at `/class
   On a new day the cover stays up until the station opens (`open_hour`, 08:00 by default, set in the cog menu or under "Staff only":
   6 to 10): "Early train", or "No night trains" before 04:00. On a day without service it says "No weekend service" with "Open the station anyway".
   "Open the station" lets you in and runs
-  the morning scan if it has not run today. "Staff only" (a hazard-striped maintenance sign in the top right corner) also
+  the morning scan if it has not run today. "Staff only" (a hazard-striped button in the cover's top bar, exactly where the board's End service button sits) also
   has Inspection, the way in without refreshing: the normal board opens and the header's End service
   button turns into a hazard-striped "End inspection" (a reload closes the station again). The brain dump stays
   usable on top of the cover, and the cover counts the notes waiting for the morning scan.

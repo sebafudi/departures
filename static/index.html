@@ -415,7 +415,7 @@ button.mi:hover, a.mi:hover { background: var(--navy-800); }
 .radio-row { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--navy-800); margin-bottom: 2px; cursor: pointer; }
 .radio-row input { width: 18px; height: 18px; margin: 0; }
 .nightcover { position: fixed; inset: 0; z-index: 50; overflow: auto; display: grid; justify-items: center; align-content: safe center;
-  padding: 32px 16px 120px;
+  padding: 96px 16px 120px;
   background: radial-gradient(ellipse 70% 60% at 50% 30%, #143561 0%, var(--navy-900) 55%, var(--navy-950) 100%); }
 body.night .capture, body.works .capture { z-index: 55; }
 body.night .notice, body.works .notice { z-index: 56; }
@@ -435,14 +435,16 @@ body.night .notice, body.works .notice { z-index: 56; }
 .nc-acts { display: grid; justify-items: center; gap: 18px; }
 .nc-acts > .btn { min-height: 46px; padding: 10px 22px; font-size: 16px; }
 /* Staff only: a hazard-striped maintenance sign. Its panel floats over the sign like a small modal, so nothing on the cover moves. */
-.staff { position: fixed; top: 20px; right: 24px; z-index: 1; }
-.staff summary { list-style: none; cursor: pointer; display: inline-block; padding: 4px; border-radius: 4px;
-  background: repeating-linear-gradient(-45deg, var(--yellow) 0 7px, #10161f 7px 14px); box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+/* The cover keeps the board's top bar (same width, height and divider), so "Staff only" sits exactly where the
+   board's "End inspection" does, in the same hazard-striped button: one control that changes its label. */
+.nc-top { position: absolute; top: 0; left: 0; right: 0; border-bottom: 1px solid var(--line); background: rgba(7, 21, 40, .35); }
+.nc-top-in { max-width: 1440px; margin: 0 auto; padding: 0 var(--gut); height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.nc-top .brand { opacity: .55; }
+.nc-top-r { display: flex; justify-content: flex-end; margin-right: -10px; }
+.staff { position: relative; z-index: 1; }
+.staff summary { list-style: none; }
 .staff summary::-webkit-details-marker { display: none; }
-.staff summary span { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 2px; background: #10161f; color: var(--yellow);
-  font: 700 13px/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; }
-.staff summary .i { width: 14px; height: 14px; }
-.staff summary:hover span, .staff[open] summary span { background: var(--yellow); color: #10161f; }
+.staff[open] summary { color: #10161f; background: linear-gradient(var(--yellow), var(--yellow)) padding-box, repeating-linear-gradient(-45deg, var(--yellow) 0 6px, #10161f 6px 12px) border-box; }
 .staff-in { position: fixed; left: 0; top: 0; width: 320px; z-index: 2; display: grid; gap: 8px; visibility: hidden;
   padding: 18px 16px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--navy-900); text-align: left;
   box-shadow: 0 14px 34px rgba(2, 8, 20, .6), 0 0 0 100vmax rgba(2, 8, 20, .45); overflow: hidden; }
@@ -455,9 +457,9 @@ body.night .notice, body.works .notice { z-index: 56; }
 .staff-in .btn { justify-content: flex-start; }
 .staff-in .lbl { margin: 6px 0 0; }
 /* Inspection: the End inspection button in the header wears the hazard stripe, same size as the ghost button it replaces. */
-#endBtn.inspecting { color: var(--yellow); border: 3px solid transparent; padding: 5px 12px;
+#endBtn.inspecting, .hazard { color: var(--yellow); border: 3px solid transparent; padding: 5px 12px;
   background: linear-gradient(#10161f, #10161f) padding-box, repeating-linear-gradient(-45deg, var(--yellow) 0 6px, #10161f 6px 12px) border-box; }
-#endBtn.inspecting:hover { color: #10161f; background: linear-gradient(var(--yellow), var(--yellow)) padding-box, repeating-linear-gradient(-45deg, var(--yellow) 0 6px, #10161f 6px 12px) border-box; }
+#endBtn.inspecting:hover, .hazard:hover { color: #10161f; background: linear-gradient(var(--yellow), var(--yellow)) padding-box, repeating-linear-gradient(-45deg, var(--yellow) 0 6px, #10161f 6px 12px) border-box; }
 /* Engineering works: the scan is rebuilding the board. Same scale as the station cover, framed by the hazard stripe. */
 .works { position: fixed; inset: 0; z-index: 52; overflow: auto; display: grid; justify-items: center; align-content: safe center;
   padding: 48px 16px 120px; background: radial-gradient(ellipse 70% 60% at 50% 30%, #1b2b42 0%, var(--navy-900) 55%, var(--navy-950) 100%); }
@@ -1390,7 +1392,8 @@ function renderCoverNow() {
       : `<button class="btn primary" data-act="cover-open">${ic('play')}Open the station${st === 'weekend' ? ' anyway' : ''}${fresh ? ' and refresh' : ''}</button>`}
     </div>
   </div>
-  <details class="staff"${open ? ' open' : ''}><summary><span>${ic('cone')}Staff only</span></summary>
+  <div class="nc-top"><div class="nc-top-in"><span class="brand" aria-hidden="true">Departures</span><div class="nc-top-r">
+  <details class="staff"${open ? ' open' : ''}><summary class="btn sm hazard" title="Maintenance: inspection without refreshing, opening time">${ic('cone')}<span class="lbl-t">Staff only</span></summary>
         <div class="staff-in" role="group" aria-label="Maintenance">
           <div class="staff-h caps">Maintenance</div>
           <button class="btn sm ghost staff-x" type="button" data-act="staff-close" aria-label="Close">${ic('x')}</button>
@@ -1399,7 +1402,7 @@ function renderCoverNow() {
           <div class="seg" role="group" aria-label="Station opens at">${[6, 7, 8, 9, 10].map(h =>
             `<button data-act="first-train" data-v="${h}" aria-pressed="${firstTrain() === h}">${pad(h)}:00</button>`).join('')}</div>
           <small class="mhint">The morning scan runs then too, Monday to Friday.</small>
-        </div></details>`;
+        </div></details></div></div></div>`;
   el.querySelector('.staff').addEventListener('toggle', e => { if (e.target.open) placeStaff(); else e.target.querySelector('.staff-in').classList.remove('placed'); });
   if (open) placeStaff();
   drawClocks();
