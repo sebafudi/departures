@@ -680,7 +680,7 @@ dialog .acts { margin-top: 16px; }
 const S = {
   items: [], meta: {}, changes: { events: [] }, t3Models: [], mode: 'today', open: new Set(),
   filter: { time: null, energy: null }, planning: false, planPicks: [], peek: false,
-  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false }, annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
+  focusOpen: false, focusNote: {}, focusFold: { steps: false, notes: false }, parkText: '', annOpen: {}, checkin: false, chimed: null, focusMin: 25, shut: { fate: {}, notes: {}, tomorrow: null }, flaps: new Map(),
 };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('fb-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -863,7 +863,7 @@ async function setDay(body) {
 }
 async function sessionAct(body) {
   const out = await api('/api/session', { method: 'POST', body });
-  S.meta.session = out.session; S.checkin = false; render(); tick();
+  S.meta.session = out.session; S.checkin = false; S.parkText = ''; render(); tick();
 }
 const byKey = k => S.items.find(i => i.key === k);
 const openItems = () => S.items.filter(i => i.status === 'open');
@@ -1502,7 +1502,8 @@ function renderFocus() {
   if (!S.focusOpen || !ses) { el.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('focusing'); return; }
   el.hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('focusing');
   // Re-renders replace the markup; keep the note being typed, its cursor and the notes scroll.
-  const fi = $('#focusNote'), typing = fi && document.activeElement === fi ? [fi.selectionStart, fi.selectionEnd] : null;
+  const fi = document.activeElement?.matches('#focusNote, #parkInput') ? document.activeElement : null;
+  const typing = fi ? [fi.id, fi.selectionStart, fi.selectionEnd] : null;
   const nScroll = el.querySelector('.fnotes .notes')?.scrollTop;
   const i = ses.item;
   const ended = ses.left <= 0;
@@ -1532,13 +1533,15 @@ function renderFocus() {
         <summary><span class="caps">Calling at · ${i.steps.filter(s => s.done).length} of ${i.steps.length} done</span></summary>${stepsHtml(i)}</details>` : ''}
       ${!brk && !ended && i ? focusNotesHtml(i) : ''}
     </div>`;
+  const pi = $('#parkInput');
+  if (pi) pi.value = S.parkText || '';
   const ni = $('#focusNote');
   if (ni) {
     ni.value = S.focusNote[i.key] || '';
-    if (typing) { ni.focus(); ni.setSelectionRange(...typing); }
     const box = el.querySelector('.fnotes .notes');
     if (box) box.scrollTop = nScroll ?? box.scrollHeight;
   }
+  if (typing && $('#' + typing[0])) { const t = $('#' + typing[0]); t.focus(); t.setSelectionRange(typing[1], typing[2]); }
   drawClocks();
 }
 $('#focus').addEventListener('toggle', e => { const f = e.target.dataset?.fold; if (!f) return; S.focusFold[f] = e.target.open;
@@ -1993,6 +1996,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => {
   if (e.target.dataset.park) S.shut.notes[e.target.dataset.park] = e.target.value;
   if (e.target.id === 'focusNote') S.focusNote[e.target.form.dataset.key] = e.target.value;
+  if (e.target.id === 'parkInput') S.parkText = e.target.value;
   if (e.target.id === 'soundVol') { sound.vol = +e.target.value; LS.set('sound-vol', sound.vol); if (sound.el) sound.el.volume = sound.vol; }
 });
 document.addEventListener('submit', async e => {
@@ -2008,9 +2012,19 @@ document.addEventListener('submit', async e => {
   }
   if (e.target.id === 'parkform') {
     e.preventDefault();
+    const btn = e.target.querySelector('button');
+    if (btn.disabled) return;
     const ses = sesState(), text = $('#parkInput').value.trim();
-    if (ses?.key && text) await patch(ses.key, { note: { text, action: 'parked' } });
-    await sessionAct({ action: 'stop', outcome: 'parked' }); S.focusOpen = false; render(); toast('Parked. It will be here.');
+    btn.disabled = true; btn.textContent = 'Parking…';
+    try {
+      if (ses?.key && text) await patch(ses.key, { note: { text, action: 'parked' } });
+      await sessionAct({ action: 'stop', outcome: 'parked' });
+    } catch (err) {
+      const b = $('#parkform button'); if (b) { b.disabled = false; b.textContent = 'Park it'; }
+      toast('Could not park it: ' + err.message); return;
+    }
+    S.parkText = ''; S.focusOpen = false; render();
+    toast(text ? 'Parked, with your note on the task.' : 'Parked. It will be here.');
     return;
   }
   const f = e.target.closest('[data-noteform]');
