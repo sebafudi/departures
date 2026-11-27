@@ -608,6 +608,13 @@ dialog h2 { margin: 0 0 12px; font: 700 28px/1 var(--cond); text-transform: uppe
 dialog label { display: block; font-size: 13px; color: var(--dim); margin-top: 12px; }
 dialog input, dialog select, dialog textarea { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--navy-900); margin-top: 4px; font-size: 15px; }
 dialog textarea { min-height: 260px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+dialog #t3notes { min-height: 96px; font: 15px/1.5 var(--sans); }
+dialog details.t3p { margin-top: 14px; }
+dialog details.t3p summary { cursor: pointer; color: var(--dim); font-size: 13px; list-style: none; display: inline-flex; gap: 8px; align-items: center; }
+dialog details.t3p summary::-webkit-details-marker { display: none; }
+dialog details.t3p summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .2s; }
+dialog details.t3p[open] summary::before { transform: rotate(45deg); }
+dialog details.t3p summary:hover { color: var(--text); }
 dialog .t3steps { margin-top: 6px; display: grid; gap: 6px; }
 dialog .t3steps label { display: flex; gap: 10px; align-items: flex-start; margin: 0; color: var(--text); font-size: 15px; cursor: pointer; }
 dialog .t3steps input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
@@ -717,9 +724,10 @@ dialog .acts { margin-top: 16px; }
     <label>Model<select id="t3model"></select></label>
     <label>Effort<input id="t3effort" disabled title="The t3 CLI starts threads at the model's default effort. Change it in T3 after the start."></label>
   </div>
+  <label>Notes for the agent<textarea id="t3notes" placeholder="What you want, what you know, what to watch out for. Goes first in the prompt and overrides the rest."></textarea></label>
   <label>Project folder<input id="t3project" autocomplete="off"></label>
   <div id="t3stepsBox"><label>Steps for this thread</label><div class="t3steps" id="t3steps"></div></div>
-  <label>Prompt<textarea id="t3prompt" spellcheck="false"></textarea></label>
+  <details class="t3p"><summary>Final prompt</summary><textarea id="t3prompt" spellcheck="false" aria-label="Final prompt"></textarea></details>
   <div class="result" id="t3result"></div>
   <div class="acts">
     <button class="btn primary" type="button" id="t3start">Start thread</button>
@@ -2338,12 +2346,17 @@ function t3Prompt(it) {
   parts.push('\n' + t.context);
   return parts.join('\n');
 }
+// His notes lead the prompt and get the last word too, so they outrank the generated goal, steps and context.
+const T3_NOTES_HEAD = 'My notes for this thread. They come first: where anything below disagrees with them, follow the notes.\n\n';
+const T3_NOTES_TAIL = '\n\nReminder: my notes at the top take priority over the rest of this prompt.';
+const t3Wrap = (notes, base) => notes.trim() ? `${T3_NOTES_HEAD}${notes.trim()}\n\n---\n\n${base}${T3_NOTES_TAIL}` : base;
 function t3Title(it) { const pick = it.t3.steps.filter(s => t3.sel.has(s.n)); return (pick.length === 1 ? `${pick[0].text} (${it.title})` : it.title).slice(0, 90); }
 function t3Refresh(force) {
   const it = byKey(t3.key);
   if (!force && ($('#t3prompt').value !== t3.prompt || $('#t3title').value !== t3.title)
       && !confirm('Rebuild the prompt and title from the steps? Your edits to them will be lost.')) return false;
-  t3.prompt = $('#t3prompt').value = t3Prompt(it);
+  t3.notes = $('#t3notes').value;
+  t3.prompt = $('#t3prompt').value = t3Wrap(t3.notes, t3Prompt(it));
   t3.title = $('#t3title').value = t3Title(it);
   return true;
 }
@@ -2358,11 +2371,29 @@ function openT3(key, n) {
   $('#t3model').innerHTML = S.t3Models.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
   setEffort();
   $('#t3project').value = it.t3.project;
+  $('#t3notes').value = '';
+  $('#t3dlg details.t3p').open = false;
   t3Refresh(true);
   $('#t3result').textContent = ''; $('#t3result').className = 'result';
   $('#t3start').disabled = false;
   $('#t3dlg').showModal();
+  $('#t3notes').focus();
 }
+// Typing notes rewraps the prompt, keeping any hand edits to the part between the notes and the closing reminder.
+$('#t3notes').addEventListener('input', () => {
+  const ta = $('#t3prompt'), cur = ta.value, notes = $('#t3notes').value, old = t3.notes.trim();
+  let base = cur;
+  if (old) {
+    const head = `${T3_NOTES_HEAD}${old}\n\n---\n\n`;
+    if (!cur.startsWith(head)) return;
+    base = cur.slice(head.length);
+    if (base.endsWith(T3_NOTES_TAIL)) base = base.slice(0, -T3_NOTES_TAIL.length);
+  }
+  const edited = cur !== t3.prompt;
+  ta.value = t3Wrap(notes, base);
+  if (!edited) t3.prompt = ta.value;
+  t3.notes = notes;
+});
 $('#t3model').addEventListener('change', setEffort);
 $('#t3steps').addEventListener('change', e => {
   const n = +e.target.dataset.t3sel, had = t3.sel.has(n);
