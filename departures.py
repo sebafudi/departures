@@ -523,7 +523,8 @@ def upsert(conn, items):
     """Agent writes. Never overrides what the user decided, except when the situation changed."""
     ts = now()
     report = {"added": 0, "updated": 0, "resolved": 0, "reopened": 0, "continued": 0, "retired": 0}
-    for it in items:
+    # Folds go last, so a target that reopens in this same batch is open by the time something folds into it.
+    for it in sorted(items, key=lambda i: bool(i.get("merged_into"))):
         key = it.get("key")
         if not key or not it.get("title"):
             raise ValueError(f"item needs key and title: {it}")
@@ -576,12 +577,21 @@ def upsert(conn, items):
             log(conn, key, "ai", "stage", frm=cur["stage"], to=vals["stage"])
         if cur["needs_triage"]:
             log(conn, key, "ai", "sorted", quad=new_q)
+        new_work = False
         if steps is not None:
-            vals["steps"] = json.dumps(merge_steps(cur["steps"], steps))
+            merged = merge_steps(cur["steps"], steps)
+            known = {s["text"] for s in cur["steps"]}
+            new_work = any(not s["done"] and s["text"] not in known for s in merged)
+            vals["steps"] = json.dumps(merged)
         vals["last_seen"] = ts
         vals["updated_at"] = ts
         vals["needs_triage"] = 0
 
+        # A closed item comes back when the situation moved on: a new stage, or a step that was not there.
+        closed = cur["status"] in ("done", "dropped") and not it.get("merged_into") and not it.get("resolved")
+        new_stage = it.get("stage", cur["stage"])
+        reopen = closed and bool(it.get("reopen") or new_work
+                                 or (new_stage and new_stage != (cur["done_stage"] or "")))
         touched = user_touched(cur)
         if touched:
             # Messages he already sent are frozen. New unsent ones (follow-ups) may be added.
@@ -590,8 +600,13 @@ def upsert(conn, items):
                 sent = [m for m in cur["messages"] if m.get("sent")]
                 frozen = {(m.get("via"), m.get("to")) for m in sent}
                 new = [m for m in json.loads(vals["messages"])
-                       if not m.get("sent") and ((m.get("via"), m.get("to")) not in frozen or m.get("followup"))]
+                       if not m.get("sent") and ((m.get("via"), m.get("to")) not in frozen or m.get("followup") or reopen)]
                 vals["messages"] = json.dumps(sent + new, ensure_ascii=False)
+        target = conn.execute("SELECT status FROM items WHERE key=?", (it["merged_into"],)).fetchone() \
+            if it.get("merged_into") else None
+        if target and target["status"] not in ("open", "snoozed"):
+            # Never fold into a closed item: the work would vanish from the board. Keep this one as it is.
+            it = {k: v for k, v in it.items() if k != "merged_into"}
         if it.get("merged_into") and touched:
             carry_progress(conn, cur, it["merged_into"])
         if it.get("merged_into"):
@@ -605,13 +620,15 @@ def upsert(conn, items):
                             resolution=it.get("resolution", "resolved at the source"))
                 report["resolved"] += 1
                 log(conn, key, "ai", "resolved", resolution=vals["resolution"])
-        elif cur["status"] in ("done", "dropped"):
-            # Reopen only when the situation moved on since the user closed it.
-            new_stage = it.get("stage", cur["stage"])
-            if it.get("reopen") or (new_stage and new_stage != (cur["done_stage"] or "")):
-                vals.update(status="open", done_at=None, done_by=None, done_stage=None, resolution="")
-                report["reopened"] += 1
-                log(conn, key, "ai", "reopened", stage=new_stage)
+        elif reopen:
+            vals.update(status="open", done_at=None, done_by=None, done_stage=None, resolution="")
+            if steps is not None:
+                # A new round: the steps sent now are to do again; older ticked ones stay as history.
+                sent_now = {s["text"]: s["done"] for s in steps}
+                vals["steps"] = json.dumps([dict(s, done=sent_now.get(s["text"], s["done"]))
+                                            for s in json.loads(vals["steps"])])
+            report["reopened"] += 1
+            log(conn, key, "ai", "reopened", stage=new_stage)
         sets = ",".join(f"{k}=?" for k in vals)
         conn.execute(f"UPDATE items SET {sets} WHERE key=?", [*vals.values(), key])
         report["updated"] += 1

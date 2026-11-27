@@ -170,6 +170,9 @@ checks, answer). Group it by **topic**, not by person: one `ask` item per topic.
 - `first_step`: "Copy the first message and paste it in <place>".
 - `stage`: `to send`. If they marked it done and nothing moved 2 working days later, set `follow up`
   with a short nudge in the same thread: that reopens it.
+- **New requests on a topic they closed.** Reuse the topic key and add a step per new request. A
+  step the item did not have before reopens it, and the steps you send become the new round to do.
+  Never fold a PR into a closed ask: the server refuses and keeps the PR item open.
 - A PR item whose only next action is inside an ask: send it with `"merged_into": "ask:<topic>"`.
   Keep PR items that still need their own work (fix comments, rebase). Old per-person asks
   (`ask:<person>`) get `merged_into` the topic ask that replaced them.
@@ -186,7 +189,7 @@ Each item is something they can act on. One item per decision or deliverable, no
 | `why` | One line: who is waiting or what it unblocks. |
 | `kind` | `finish` (their own work not shipped), `review`, `reply`, `decide`, `admin`, `task`, `ask` (bundled requests for one topic, see 2b). |
 | `messages` | List of `{via, to, text}`, the exact text to paste in each place. Required on `ask` and `reply`, and on any item (a `finish` too) with a step that posts or sends something: every such step needs its message, and the step names the same place as `to` ("Post the link in #team" with `to: "#team"`) so the app shows the text next to that step. Leave it out when nothing gets sent. |
-| `stage` | For `finish` and `review`. Short. Change it when the situation changes: a changed stage reopens an item they closed. |
+| `stage` | For `finish` and `review`. Short. Change it when the situation changes: a changed stage or a new step reopens an item they closed. |
 | `urgent` | Someone is blocked or waiting on them, a deadline in 2 working days or less, or it was asked 3+ days ago and still has no answer. |
 | `important` | Moves their own deliverables, the sprint goal, or something a lead called critical. |
 | `first_step` | One physical action under 2 minutes, with the exact thing to click or type. "Open api#456 and click Reviewers", not "look into the PR". |
